@@ -43,7 +43,7 @@ Le résultat de cette exécution sur la carte SAMD21, confirmant la fréquence d
     
     \item \textbf{Lien avec \textit{FreeRTOSConfig.h} :} La politique d'ordonnancement est directement pilotée par les constantes de ce fichier, principalement \textit{configUSE\_PREEMPTION} (qui active/désactive le mode préemptif) et \textit{configMAX\_PRIORITIES}. \\
     
-    \item \textbf{Adaptation de la politique :} Adapter fondamentalement la politique (par exemple vers un ordonnancement de type EDF) n'est pas trivial. Il faudrait directement modifier le code source du noyau dans \textit{tasks.c}, en particulier la procédure \textit{vTaskSwitchContext()} et l'organisation des listes de tâches (\textit{pxReadyTasksLists}). \\
+    \item \textbf{Adaptation de la politique :} Adapter la politique d'ordonnancement, par exemple pour utiliser EDF, n'est pas simple. Il faudrait directement modifier le code source du noyau dans \textit{tasks.c}, en particulier la procédure \textit{vTaskSwitchContext()} et l'organisation des listes de tâches (\textit{pxReadyTasksLists}). \\
     
     \item \textbf{Politiques de gestion de la mémoire (heap\_1 à heap\_5) :}
     \begin{itemize}
