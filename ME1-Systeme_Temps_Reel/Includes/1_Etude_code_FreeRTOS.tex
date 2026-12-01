@@ -45,12 +45,12 @@ Le résultat de cette exécution sur la carte SAMD21, confirmant la fréquence d
     
     \item \textbf{Adaptation de la politique :} Adapter la politique d'ordonnancement, par exemple pour utiliser EDF, n'est pas simple. Il faudrait directement modifier le code source du noyau dans \textit{tasks.c}, en particulier la procédure \textit{vTaskSwitchContext()} et l'organisation des listes de tâches (\textit{pxReadyTasksLists}). \\
     
-    \item \textbf{Politiques de gestion de la mémoire (heap\_1 à heap\_5) :}
+    \item \textbf{Politiques de gestion de la mémoire fournies :}
     \begin{itemize}
-        \item \textit{heap\_1.c} : Allocation uniquement, aucune libération possible (déterministe, idéal pour les systèmes statiques).
-        \item \textit{heap\_2.c} : Allocation et libération autorisées, algorithme \textit{best-fit}, mais sans fusion des blocs libres (risque de fragmentation).
-        \item \textit{heap\_3.c} : Encapsule les fonctions standards \textit{malloc()} et \textit{free()} du compilateur pour les rendre \textit{thread-safe}.
-        \item \textit{heap\_4.c} : Allocation et libération avec fusion automatique des blocs adjacents libres (défragmentation).
-        \item \textit{heap\_5.c} : Similaire à \textit{heap\_4.c}, mais permet de répartir le tas (heap) sur plusieurs zones mémoires non contiguës.
+        \item \textbf{Stratégie 1} : Allocation uniquement, aucune libération possible (déterministe, idéal pour les systèmes statiques).
+        \item \textbf{Stratégie 2} : Allocation et libération autorisées, algorithme \textit{best-fit}, mais sans fusion des blocs libres (risque de fragmentation).
+        \item \textbf{Stratégie 3} : Encapsule les fonctions standards \textit{malloc()} et \textit{free()} du compilateur pour les rendre \textit{thread-safe}.
+        \item \textbf{Stratégie 4} : Allocation et libération avec fusion automatique des blocs adjacents libres (défragmentation).
+        \item \textbf{Stratégie 5} : Similaire à la stratégie 4, mais permet de répartir la mémoire réservée sur plusieurs zones non contiguës.
     \end{itemize}
 \end{itemize}
