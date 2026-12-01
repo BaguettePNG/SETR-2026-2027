@@ -1,0 +1,89 @@
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity Interface is
+    port (
+        Addr           : in    std_logic_vector(23 downto 1);
+        CLK            : in    std_logic;
+        DataToReceived : in    std_logic_vector(7 downto 0);
+        RnW            : in    std_logic;
+        Status         : in    std_logic_vector(7 downto 0);
+        nAs            : in    std_logic;
+        nBE            : in    std_logic;
+        nCS            : in    std_logic;
+        nRST           : in    std_logic;
+        nWait          : in    std_logic;
+        Config         : out   std_logic_vector(15 downto 0);
+        DataReq        : out   std_logic;
+        DataToSend     : out   std_logic_vector(7 downto 0);
+        DBus           : inout std_logic_vector(15 downto 0)
+    );
+end entity Interface;
+
+architecture struct of Interface is
+
+    signal Config_int : std_logic_vector(15 downto 0);
+
+    component Write
+        port (
+            Addr       : in  std_logic_vector(23 downto 1);
+            CLK        : in  std_logic;
+            DBus       : in  std_logic_vector(15 downto 0);
+            RnW        : in  std_logic;
+            nAs        : in  std_logic;
+            nBE        : in  std_logic;
+            nCS        : in  std_logic;
+            nRST       : in  std_logic;
+            Config     : out std_logic_vector(15 downto 0);
+            DataReq    : out std_logic;
+            DataToSend : out std_logic_vector(7 downto 0)
+        );
+    end component;
+
+    component Read
+        port (
+            Addr           : in  std_logic_vector(23 downto 1);
+            Config         : in  std_logic_vector(15 downto 0);
+            DataToReceived : in  std_logic_vector(7 downto 0);
+            RnW            : in  std_logic;
+            Status         : in  std_logic_vector(7 downto 0);
+            nAs            : in  std_logic;
+            nBE            : in  std_logic;
+            nCS            : in  std_logic;
+            DBus           : out std_logic_vector(15 downto 0)
+        );
+    end component;
+
+begin
+
+    Config <= Config_int;
+
+    U_0 : Write
+        port map (
+            Addr       => Addr,
+            CLK        => CLK,
+            DBus       => DBus,
+            RnW        => RnW,
+            nAs        => nAs,
+            nBE        => nBE,
+            nCS        => nCS,
+            nRST       => nRST,
+            Config     => Config_int,
+            DataReq    => DataReq,
+            DataToSend => DataToSend
+        );
+
+    U_1 : Read
+        port map (
+            Addr           => Addr,
+            Config         => Config_int,
+            DataToReceived => DataToReceived,
+            RnW            => RnW,
+            Status         => Status,
+            nAs            => nAs,
+            nBE            => nBE,
+            nCS            => nCS,
+            DBus           => DBus
+        );
+
+end architecture struct;

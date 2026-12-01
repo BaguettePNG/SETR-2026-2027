@@ -1,0 +1,58 @@
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity Write is
+    port (
+        Addr       : in  std_logic_vector(23 downto 1);
+        CLK        : in  std_logic;
+        DBus       : in  std_logic_vector(15 downto 0);
+        RnW        : in  std_logic;
+        nAs        : in  std_logic;
+        nBE        : in  std_logic;
+        nCS        : in  std_logic;
+        nRST       : in  std_logic;
+        Config     : out std_logic_vector(15 downto 0);
+        DataReq    : out std_logic;
+        DataToSend : out std_logic_vector(7 downto 0)
+    );
+end entity Write;
+
+architecture RTL of Write is
+
+    signal reg_config  : std_logic_vector(15 downto 0);
+    signal reg_data_tx : std_logic_vector(7 downto 0);
+    signal reg_req     : std_logic;
+    signal sel_reg     : std_logic_vector(1 downto 0);
+
+begin
+
+    sel_reg    <= Addr(2 downto 1);
+    Config     <= reg_config;
+    DataToSend <= reg_data_tx;
+    DataReq    <= reg_req;
+
+    process (CLK, nRST)
+    begin
+        if nRST = '0' then
+            reg_config  <= (others => '0');
+            reg_data_tx <= (others => '0');
+            reg_req     <= '0';
+        elsif rising_edge(CLK) then
+            if (nCS = '0') and (nAs = '0') and (nBE = '0') and (RnW = '0') then
+                case sel_reg is
+                    when "00" =>
+                        reg_config(15 downto 9) <= DBus(15 downto 9);
+                        reg_config(6 downto 0)  <= DBus(6 downto 0);
+                    when "10" =>
+                        reg_req <= '1';
+                    when "11" =>
+                        reg_data_tx <= DBus(7 downto 0);
+                        reg_req     <= '0';
+                    when others =>
+                        null;
+                end case;
+            end if;
+        end if;
+    end process;
+
+end architecture RTL;

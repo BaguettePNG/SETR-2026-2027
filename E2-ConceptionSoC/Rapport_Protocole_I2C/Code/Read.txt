@@ -1,0 +1,37 @@
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity Read is
+    port (
+        Addr           : in  std_logic_vector(23 downto 1);
+        Config         : in  std_logic_vector(15 downto 0);
+        DataToReceived : in  std_logic_vector(7 downto 0);
+        RnW            : in  std_logic;
+        Status         : in  std_logic_vector(7 downto 0);
+        nAs            : in  std_logic;
+        nBE            : in  std_logic;
+        nCS            : in  std_logic;
+        DBus           : out std_logic_vector(15 downto 0)
+    );
+end entity Read;
+
+architecture RTL of Read is
+
+    signal read_data : std_logic_vector(15 downto 0);
+    signal sel_reg   : std_logic_vector(1 downto 0);
+    signal read_en   : boolean;
+
+begin
+
+    sel_reg <= Addr(2 downto 1);
+    read_en <= (nCS = '0') and (nAs = '0') and (nBE = '0') and (RnW = '1');
+
+    with sel_reg select
+        read_data <= Config                 when "00",
+                     x"00" & Status         when "01",
+                     x"00" & DataToReceived when "10",
+                     (others => '0')        when others;
+
+    DBus <= read_data when read_en else (others => 'Z');
+
+end architecture RTL;

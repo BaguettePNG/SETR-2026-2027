@@ -1,0 +1,60 @@
+--
+-- VHDL Architecture IP_I2C_lib.GestionHorloge.arch
+--
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+USE ieee.std_logic_arith.all;
+
+ENTITY GestionHorloge IS
+   GENERIC(
+      F_CLK : integer := 50000000
+   );
+   PORT( 
+      CLK         : IN  std_logic;
+      Config      : IN  std_logic_vector (15 DOWNTO 0);
+      SCL         : OUT std_logic;
+      SCL_Interne : OUT std_logic
+   );
+END GestionHorloge;
+
+ARCHITECTURE arch OF GestionHorloge IS
+
+   constant DIV_100K : integer := F_CLK / 200000;
+   constant DIV_400K : integer := F_CLK / 800000;
+   constant DIV_1M   : integer := F_CLK / 2000000;
+   constant DIV_3M4  : integer := F_CLK / 6800000;
+
+   signal cpt     : integer range 0 to DIV_100K := 0;
+   signal scl_reg : std_logic := '1';
+
+BEGIN
+
+   SCL         <= scl_reg;
+   SCL_Interne <= scl_reg;
+
+   p_clk_div : process(CLK)
+      variable div_val : integer range 1 to DIV_100K;
+   begin
+      if rising_edge(CLK) then
+         if Config(0) = '0' then
+            cpt     <= 0;
+            scl_reg <= '1';
+         else
+            case Config(6 downto 5) is
+               when "00"   => div_val := DIV_100K;
+               when "01"   => div_val := DIV_400K;
+               when "10"   => div_val := DIV_1M;
+               when others => div_val := DIV_3M4;
+            end case;
+
+            if cpt >= (div_val - 1) then
+               cpt     <= 0;
+               scl_reg <= not scl_reg;
+            else
+               cpt <= cpt + 1;
+            end if;
+         end if;
+      end if;
+   end process p_clk_div;
+
+END ARCHITECTURE arch;
