@@ -1,9 +1,85 @@
 \section{Cahier des Charges}
 
-\subsection{Description du problème}
+L'imprimante 3D étudiée repose sur une architecture cartésienne à trois axes orthogonaux permettant de déposer des couches successives de fil plastique sur un plateau. Trois constituants mécaniques sont mobiles : le plateau (axe X), la tête d'impression (axe Y) et la barre horizontale (axe Z).
 
-\subsection{Spécification du système}
+\begin{table}[ht]
+    \centering
+    \caption{Caractéristiques des axes et de l'extrusion}
+    \label{tab:axes}
+    \renewcommand{\arraystretch}{1.35}
+    \small
+    \begin{tabularx}{\textwidth}{
+        |>{\raggedright\arraybackslash}p{2.1cm}
+        |>{\raggedright\arraybackslash}X
+        |>{\raggedright\arraybackslash}X
+        |>{\raggedright\arraybackslash}X
+        |>{\raggedright\arraybackslash}X|
+    }
+        \hline
+        \textbf{Axe / Fonction}
+        & \textbf{Élément mobile}
+        & \textbf{Amplitude utile}
+        & \textbf{Capteurs de position}
+        & \textbf{Actionneur / Commande} \\
+        \hline
+        \textbf{Axe X} (\texttt{MvtX})
+        & Plateau (profondeur)
+        & 40 cm \newline ($-20$ cm à $+20$ cm)
+        & Capteur origine 0 + codeur incrémental \newline (précision : 0,01 mm)
+        & Moteur DC piloté en tension \\
+        \hline
+        \textbf{Axe Y} (\texttt{MvtY})
+        & Tête d'impression (le long de la barre)
+        & 30 cm \newline (0 à 30 cm)
+        & Capteur origine 0 + codeur incrémental \newline (précision : 0,01 mm)
+        & Moteur DC piloté en tension \\
+        \hline
+        \textbf{Axe Z} (\texttt{MvtZ})
+        & Barre (verticale dans le portique)
+        & 15 cm \newline (0 à 15 cm)
+        & Capteur origine 0 + codeur absolu \newline (précision : 0,02 mm)
+        & Moteur DC piloté en tension \\
+        \hline
+        \textbf{Extrusion}
+        & Tête d'impression (fil plastique)
+        & Binaire \newline (2 états)
+        & Aucun retour spécifié
+        & Commande TOR \newline (\texttt{CTRLApport} : Apport / NonApport) \\
+        \hline
+    \end{tabularx}
+\end{table}
 
-\subsection{Conception fonctionnelle}
+Les moteurs des trois axes sont considérés identiques et commandés en tension,
+et non directement en position. Pour assurer la qualité d'impression,
+les déplacements s'effectuent à vitesse linéaire constante
+(\texttt{VitLineaire}). \\
 
-\subsection{Définition de la réalisation}
+Une fonction mathématique fournie,
+\[
+    f\left(
+    \texttt{VitLineaire},
+    X_{\mathrm{pr\acute{e}c}},
+    Y_{\mathrm{pr\acute{e}c}},
+    Z_{\mathrm{pr\acute{e}c}},
+    \texttt{TypeMvt}
+    \right),
+\]
+calcule la consigne de position suivante $(x, y, z)$.
+Le paramètre \texttt{TypeMvt} peut prendre les valeurs \texttt{Droit} ou
+\texttt{Courbe}. On suppose que les positions sont atteintes sans point dur
+ni oscillation, c'est-à-dire sans dépassement. \\
+
+L'utilisateur peut transmettre quatre types d'ordres :
+\begin{itemize}
+    \item \texttt{DepLibre(XDest, YDest, ZDest)}
+    \item \texttt{DepLibreDsCouche(XDest, YDest)}
+    \item \texttt{DepDroitMatDsCouche(XDest, YDest)}
+    \item \texttt{DepCourbeMatDsCouche(XDest, YDest)}
+\end{itemize}
+
+Enfin, le système électronique doit s'intégrer au pied de l'imprimante ou
+sous son plateau, dans un volume maximal de
+\[
+    100~\mathrm{mm} \times 100~\mathrm{mm} \times 10~\mathrm{mm}
+    \quad (L \times l \times H).
+\]
