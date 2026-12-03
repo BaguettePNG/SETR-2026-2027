@@ -8,7 +8,7 @@
 
 // Identifiants de votre nœud (mission 1), octet de poids fort en premier
 uint64_t joinEUI = 0x0102030405060708;
-uint64_t devEUI  = 0x441BF6FFFEF8E164;   // Votre DevEUI
+uint64_t devEUI  = 0x441BF6FFFEF849A8;   // Votre DevEUI
 uint8_t  appKey[16] = { 0x21, 0x04, 0x20, 0x04, 0x31, 0x08, 0x20, 0x03,  
                         0x21, 0x04, 0x20, 0x04, 0x31, 0x08, 0x20, 0x03 }; // Votre AppKey
 
