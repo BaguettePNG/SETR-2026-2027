@@ -100,79 +100,13 @@ de son environnement. Nous faisons cela par le biais d’une description sous la
 
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[>=Stealth, font=\footnotesize,
-  etat/.style={circle,draw,minimum size=1.6cm,align=center},
-  cas/.style={draw,rectangle,text width=2.9cm,align=center,minimum height=1.9cm}]
-
-\node[etat,double,double distance=2pt] (att) {Attente};
-
-\node[draw,minimum width=12.9cm,minimum height=0.8cm,below=1.8cm of att] (ordre) {Ordre};
-\draw (att) -- node[left]{Ordre $\triangleright$} (att |- ordre.north);
-
-\node[cas,anchor=north west] (c1) at ([yshift=-0.5cm]ordre.south west)
-  {\textbf{DepLibre}\\ Ordre := DepLibre\\ DepLibre[.] = pos3D};
-\node[cas,right=0pt of c1] (c2)
-  {\textbf{DepLibreDsCouche}\\ Ordre := DepLibreDsCouche\\ DepLibreDsCouche[.] = pos2D};
-\node[cas,right=0pt of c2] (c3)
-  {\textbf{DepDroitMatDsCouche}\\ Ordre := DepDroitMatDsCouche\\ DepDroitMatDsCouche[.] = pos2D};
-\node[cas,right=0pt of c3] (c4)
-  {\textbf{DepCourbeMatDsCouche}\\ Ordre := DepCourbeMatDsCouche\\ DepCourbeMatDsCouche[.] = pos2D};
-
-\coordinate (bas) at ([yshift=-0.8cm]c1.south);
-\coordinate (gauche) at ([xshift=-0.8cm]ordre.west);
-
-\foreach \i in {c1,c2,c3,c4} {\draw (\i.south) -- (\i.south |- bas);}
-\draw[->] (c4.south |- bas) -- (c1.south |- bas) -- (gauche |- bas)
-          -- (gauche |- att) -- (att.west);
-\end{tikzpicture}}
+\includegraphics[width=0.9\textwidth]{Images/2_Specification/Réaction_Systèmes_Utilisateur.pdf}
 \caption{Schéma de la réaction du système vis-à-vis de l'utilisateur}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[>=Stealth, font=\scriptsize,
-  etat/.style={ellipse,draw,minimum height=1.1cm,text width=2.2cm,align=center},
-  tr/.style={draw,fill=black,minimum width=0.6cm,minimum height=1.5pt,inner sep=0pt}]
-
-% Initialisation (prise d'origine)
-\node[etat,double,double distance=2pt] (att) at (0,0) {Attente};
-\node[etat] (init) at (-6.8,0) {Init};
-\draw[<-] (init.west) -- ++(-0.7,0);
-\node[tr,rotate=90] (ti) at (-3.6,0) {};
-\draw[->] (init) -- (ti) -- (att);
-\node[above=3pt of ti,align=center,text width=4.2cm]
-  {[CapteurZeroX $\cdot$ CapteurZeroY $\cdot$ CapteurZeroZ]\\ cptX := 0 ; cptY := 0};
-\node[below=0.5cm of init,align=center,text width=3cm]
-  {CmdX, CmdY, CmdMotZ := recherche du zéro (sens négatif)};
-
-\coordinate (bus) at (0,-1.4);
-\draw (att) -- (bus);
-
-\foreach \x/\n/\nom/\cond/\act in {
-  -6.9/1/{DepLibre}/{ordre = DepLibre}/{CTRLApport := NonApport\\ cible := (XDest,YDest,ZDest)},
-  -2.3/2/{DepLibreDsCouche}/{ordre = DepLibreDsCouche}/{CTRLApport := NonApport\\ cible := (XDest,YDest,Zcourant)},
-   2.3/3/{DepDroitMatDsCouche}/{ordre = DepDroitMatDsCouche}/{CTRLApport := Apport\\ typeMvt := Droit\\ cible := (XDest,YDest,Zcourant)},
-   6.9/4/{DepCourbeMatDsCouche}/{ordre = DepCourbeMatDsCouche}/{CTRLApport := Apport\\ typeMvt := Courbe\\ cible := (XDest,YDest,Zcourant)}}
-{
-  \node[tr] (t\n) at (\x,-2.8) {};
-  \draw (bus) -| (t\n);
-  \node[right=3pt of t\n,anchor=west,align=left,text width=2.0cm] {[\cond]\\ \act};
-  \node[etat] (e\n) at (\x,-6.2) {\nom};
-  \draw[->] (t\n) -- (e\n);
-  \draw[->] (e\n.east) to[out=0,in=0,looseness=4] node[right,align=left,text width=2.0cm]
-     {H :\\ (Xc,Yc,Zc) := f(VitLineaire, Xprec, Yprec, Zprec, typeMvt)\\ CmdX, CmdY, CmdMotZ := asservissement} (e\n.south east);
-  \node[tr] (u\n) at (\x,-9.2) {};
-  \draw (e\n) -- (u\n);
-  \node[below right=2pt and 2pt of u\n,anchor=north west,align=left,text width=2.0cm]
-     {[position atteinte]\\ CmdX := 0 ; CmdY := 0 ; CmdMotZ := 0\\ CTRLApport := NonApport};
-  \draw (u\n) -- (\x,-11);
-}
-
-\draw (-6.9,-11) -- (9.8,-11);
-\draw[->] (9.8,-11) -- (9.8,0) -- (att.east);
-\end{tikzpicture}}
+\includegraphics[width=0.9\textwidth]{Images/2_Specification/Réaction_Systèmes_Objet_Impression.pdf}
 \caption{Schéma de la réaction du système vis-à-vis de l'objet à imprimer}
 \end{figure}
 
