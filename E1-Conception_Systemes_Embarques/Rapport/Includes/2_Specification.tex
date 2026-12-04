@@ -3,10 +3,10 @@
 \subsection{Analyse de l'environement}
 
 \begin{itemize}
-    \item Utilisateur : Permet d'émettre les ordres de déplacement au système (DepLibre, DepLibreDsCouche, DepDroitMatDsCouche, DepCourbeMatDsCouche).
-    \item Plateau : Élément mobile selon l'axe X (profondeur) qui porte l'objet imprimé. Il est déplacé par un moteur piloté en tension et muni d'un codeur incrémental (précision 0,01 mm) et d'un capteur de position 0, qui fournissent sa position.
-    \item Tete d'impression : Élément mobile selon l'axe Y (le long de la barre). Elle est déplacée par un moteur piloté en tension et munie d'un codeur incrémental (précision 0,01 mm) et d'un capteur de position 0. Elle contrôle aussi le dépôt du fil plastique à partir de la commande d'apport (Apport / Non Apport).
-    \item Barre de commande : Élément mobile selon l'axe Z (vertical, dans le portique), qui permet de passer d'une couche à la suivante. Elle est déplacée par un moteur piloté en tension et munie d'un codeur absolu (précision 0,02 mm) et d'un capteur de position 0.
+    \item Utilisateur : permet d'émettre les ordres de déplacement au système (DepLibre, DepLibreDsCouche, DepDroitMatDsCouche, DepCourbeMatDsCouche).
+    \item Plateau : élément mobile selon l'axe X (profondeur) qui porte l'objet imprimé. Il est déplacé par un moteur piloté en tension et muni d'un codeur incrémental (précision 0,01 mm) et d'un capteur de position 0, qui fournissent sa position.
+    \item Tete d'impression : élément mobile selon l'axe Y (le long de la barre). Elle est déplacée par un moteur piloté en tension et munie d'un codeur incrémental (précision 0,01 mm) et d'un capteur de position 0. Elle contrôle aussi le dépôt du fil plastique à partir de la commande d'apport (Apport / Non Apport).
+    \item Barre de commande : élément mobile selon l'axe Z (vertical, dans le portique), qui permet de passer d'une couche à la suivante. Elle est déplacée par un moteur piloté en tension et munie d'un codeur absolu (précision 0,02 mm) et d'un capteur de position 0.
 \end{itemize}
 
 \begin{figure}[H]
@@ -95,22 +95,85 @@ CapteurZeroZ & Entrée & Permanent &
 \subsection{Spécifications fonctionnelles}
 
 Les spécifications fonctionnelles correspondent à une étude du système vis-à-vis des entités
-de son environnement. Nous faisons cela par le biais d’une description sous la forme d’automates à états finis, mettant en évidence les états possibles du système.
-\\
+de son environnement. Nous faisons cela par le biais d’une description sous la forme d’automates à états finis, mettant en évidence les états possibles du système. \\
+
+La figure~\ref{fig:reaction_utilisateur} présente l'automate de réaction du système vis-à-vis de l'entité \textbf{Utilisateur} (point de vue utilisateur). À partir de l'état initial d'\textbf{Attente}, l'arrivée de l'événement \texttt{Ordre} déclenche un aiguillage (\texttt{Ordre ?}) selon le type d'ordre reçu :
+
+\begin{itemize}
+    \item \texttt{DepLibre} : mémorise l'ordre et la position tridimensionnelle cible \texttt{pos3D} (\texttt{XDest}, \texttt{YDest}, \texttt{ZDest}) ;
+    \item \texttt{DepLibreDsCouche} : mémorise l'ordre et la position bidimensionnelle \texttt{pos2D} (\texttt{XDest}, \texttt{YDest}) dans la couche courante ;
+    \item \texttt{DepDroitMatDsCouche} : mémorise l'ordre de dépôt rectiligne et la cible \texttt{pos2D} dans la couche courante ;
+    \item \texttt{DepCourbeMatDsCouche} : mémorise l'ordre de dépôt courbe et la cible \texttt{pos2D} dans la couche courante.
+\end{itemize}
+
+Une fois l'ordre pris en compte et traité, le système revient dans l'état d'\textbf{Attente} d'un nouvel ordre utilisateur.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\textwidth]{Images/2_Specification/Réaction_Systèmes_Utilisateur.pdf}
+\includegraphics[width=0.99\textwidth]{Images/2_Specification/Réaction_Systèmes_Utilisateur.pdf}
 \caption{Schéma de la réaction du système vis-à-vis de l'utilisateur}
+\label{fig:reaction_utilisateur}
 \end{figure}
+
+La figure~\ref{fig:reaction_objet} modélise le comportement du système vis-à-vis de l'\textbf{objet à imprimer} (point de vue fabrication / dépôt de matière). Après une phase d'initialisation (\texttt{Init}) amenant le système en état d'\textbf{Attente}, la réception d'un ordre active l'un des quatre états de déplacement :
+
+\begin{itemize}
+    \item \texttt{DepLibre} : maintient $\texttt{CTRLApport} := \texttt{NonApport}$ et vise la consigne complète $(\texttt{XDest}, \texttt{YDest}, \texttt{ZDest})$ (déplacement hors couche sans dépôt de matière) ;
+    \item \texttt{DepLibreDsCouche} : maintient $\texttt{CTRLApport} := \texttt{NonApport}$ et vise $(\texttt{XDest}, \texttt{YDest})$ tout en conservant \texttt{ZCourant} (déplacement à vide dans la couche courante) ;
+    \item \texttt{DepDroitMatDsCouche} : active $\texttt{CTRLApport} := \texttt{Apport}$ avec $\texttt{typeMvt} := \texttt{Droit}$ pour déposer du fil plastique en ligne droite jusqu'à $(\texttt{XDest}, \texttt{YDest})$ à la hauteur \texttt{ZCourant} ;
+    \item \texttt{DepCourbeMatDsCouche} : active $\texttt{CTRLApport} := \texttt{Apport}$ avec $\texttt{typeMvt} := \texttt{Courbe}$ pour déposer du fil plastique selon une trajectoire courbe jusqu'à $(\texttt{XDest}, \texttt{YDest})$ à la hauteur \texttt{ZCourant}.
+\end{itemize}
+
+Dans chacun de ces états, l'action \texttt{(*)} calcule itérativement la consigne suivante via $f(\texttt{VitLineaire}, X_{\text{prec}}, Y_{\text{prec}}, Z_{\text{prec}}, \texttt{typeMvt})$ et asservit les commandes \texttt{CmdX}, \texttt{CmdY} et \texttt{CmdMotZ} à vitesse linéaire constante. Dès que la condition \texttt{[position atteinte]} est satisfaite, l'action \texttt{(**)} remet les commandes moteurs à $0$ ainsi que $\texttt{CTRLApport} := \texttt{NonApport}$, puis ramène le système en \textbf{Attente}.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\textwidth]{Images/2_Specification/Réaction_Systèmes_Objet_Impression.pdf}
+\includegraphics[width=0.99\textwidth]{Images/2_Specification/Réaction_Systèmes_Objet_Impression.pdf}
 \caption{Schéma de la réaction du système vis-à-vis de l'objet à imprimer}
+\label{fig:reaction_objet}
 \end{figure}
-
 
 \subsection{Spécifications opératoires}
 
+Les spécifications opératoires définissent les performances attendues, les limites physiques d'évolution et le comportement dynamique du système lors de son fonctionnement :
+
+\begin{itemize}
+    \item \textbf{Amplitudes de déplacement :}
+    \begin{itemize}
+        \item Axe X (plateau) : course totale de $40\,\text{cm}$, comprise entre $-200\,\text{mm}$ et $+200\,\text{mm}$ ;
+        \item Axe Y (tête d'impression) : course totale de $30\,\text{cm}$, comprise entre $0\,\text{mm}$ et $300\,\text{mm}$ ;
+        \item Axe Z (barre verticale) : course totale de $15\,\text{cm}$, comprise entre $0\,\text{mm}$ et $150\,\text{mm}$.
+    \end{itemize}
+    \item \textbf{Résolutions et précision de positionnement :} la mesure de position sur les axes X et Y s'effectue avec une précision de $0,01\,\text{mm}$ (soit $40\,000$ pas sur X et $30\,000$ pas sur Y), tandis que l'axe Z dispose d'une précision de $0,02\,\text{mm}$ (soit $7\,500$ pas sur la course totale).
+    \item \textbf{Régularité des trajectoires et hypothèses dynamiques :} afin de garantir la qualité du dépôt de matière, tous les déplacements s'effectuent à vitesse linéaire constante (\texttt{VitLineaire}) à partir de positions intermédiaires calculées par la fonction $f(\texttt{VitLineaire}, X_{\text{prec}}, Y_{\text{prec}}, Z_{\text{prec}}, \texttt{typeMvt})$. Les consignes de position sur chacun des trois axes sont supposées atteintes sans point dur ni oscillation (aucun dépassement).
+    \item \textbf{Sûreté de fonctionnement :} tout ordre utilisateur comportant des coordonnées hors des intervalles admissibles est rejeté avant exécution, et la commande d'extrusion est systématiquement maintenue à \texttt{NonApport} en dehors des ordres de dépôt (\texttt{DepDroitMatDsCouche} et \texttt{DepCourbeMatDsCouche}).
+\end{itemize}
+
+\subsection{Spécifications technologiques}
+
+Les spécifications technologiques fixent les contraintes matérielles, d'interfaces électromécaniques et d'intégration physique imposées au système électronique à concevoir :
+
+\begin{itemize}
+    \item \textbf{Encombrement et implantation :} le boîtier ou la carte électronique de commande doit être installé au pied de l'imprimante ou directement sous son plateau, dans un volume maximal strictement limité à $100\,\text{mm}$ de longueur, $100\,\text{mm}$ de largeur et $10\,\text{mm}$ de hauteur ($100\,\text{mm} \times 100\,\text{mm} \times 10\,\text{mm}$).
+    \item \textbf{Interfaces capteurs :}
+    \begin{itemize}
+        \item Trois capteurs de fin de course / détection d'origine (\texttt{CapteurZeroX}, \texttt{CapteurZeroY}, \texttt{CapteurZeroZ}) permettant le recalage à la position $0$ de chaque axe ;
+        \item Deux codeurs incrémentaux pour les axes X et Y (impulsions au pas de $0,01\,\text{mm}$) ;
+        \item Un codeur absolu pour l'axe Z (mot numérique au pas de $0,02\,\text{mm}$).
+    \end{itemize}
+    \item \textbf{Interfaces actionneurs :}
+    \begin{itemize}
+        \item Trois étages de puissance assurant le pilotage en tension des moteurs des axes X, Y et Z (les trois moteurs étant considérés identiques) ;
+        \item Une sortie logique Tout Ou Rien (\texttt{CTRLApport}) pilotant l'organe d'extrusion de la tête d'impression selon deux états (\texttt{Apport} ou \texttt{NonApport}).
+    \end{itemize}
+\end{itemize}
+
+La figure~\ref{fig:contraintes_technologiques} synthétise l'ensemble de ces interfaces matérielles et contraintes technologiques autour de l'unité de commande temps réel.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{Images/2_Specification/Contraintes_Technologiques.pdf}
+\caption{Architecture et contraintes technologiques du système de pilotage}
+\label{fig:contraintes_technologiques}
+\end{figure}
 
