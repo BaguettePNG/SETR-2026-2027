@@ -1,7 +1,156 @@
-\section{Conception}
+\section{Conception fonctionnelle}
 
 \subsection{Décomposition fonctionnelle}
 
+Le système assure le pilotage des trois axes et la commande du dépôt de matière. Sa décomposition fonctionnelle est la suivante :
+\begin{itemize}
+    \item \textbf{Traiter un ordre utilisateur} : reconnaître le type d'ordre, mémoriser sa cible et vérifier que les coordonnées sont dans les courses autorisées ;
+    \item \textbf{Initialiser les axes} : rechercher les capteurs d'origine et établir les positions de référence ;
+    \item \textbf{Générer la trajectoire} : calculer successivement les consignes intermédiaires à vitesse linéaire constante ;
+    \item \textbf{Asservir les axes X, Y et Z} : comparer les positions mesurées aux consignes et piloter les moteurs ;
+    \item \textbf{Gérer le dépôt} : activer l'apport uniquement pendant un déplacement avec dépôt, puis le désactiver à la fin de l'ordre.
+\end{itemize}
+
+La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le système de pilotage et les éléments de son environnement. La figure~\ref{fig:decomposition_fonctionnelle} détaille ensuite une première décomposition du système en fonctions de gestion des ordres, de pilotage de l'impression et de commande des axes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{Images/3_ConceptionFonctionnelle/DécompFonct_Analyse_Environnement_Systeme.pdf}
+    \caption{Analyse fonctionnelle du système à partir de son environnement}
+    \label{fig:analyse_env_fonctionnelle}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/3_ConceptionFonctionnelle/Première_Décomposition_Fonctionnelle.pdf}
+    \caption{Première décomposition fonctionnelle du système de pilotage}
+    \label{fig:decomposition_fonctionnelle}
+\end{figure}
+
 \subsection{Ecriture des algorithmes}
 
-\subsection{Algorithmes de ...}
+Les algorithmes sont décrits indépendamment de la loi de commande détaillée des moteurs. Les positions X et Y sont obtenues par comptage des impulsions des codeurs incrémentaux depuis leur origine ; la position Z est lue sur le codeur absolu. Une position est considérée atteinte lorsque l'erreur est au plus égale à la résolution de l'axe : $0{,}01\,\text{mm}$ pour X et Y, et $0{,}02\,\text{mm}$ pour Z. \\
+
+La fonction $f$ fournie dans le cahier des charges est utilisée pour produire les consignes intermédiaires. La cible de l'ordre en cours doit lui être accessible afin qu'elle puisse terminer la trajectoire ; si elle n'est pas déjà une donnée interne de $f$, elle devra être ajoutée à ses paramètres.
+
+\subsection{Algorithmes de pilotage}
+
+\lstdefinelanguage{PseudoCode}{
+    sensitive=false,
+    alsoletter={_},
+    morekeywords={ALGORITHME,DEBUT,FIN,POUR,CHAQUE,TANT_QUE,SI,ALORS,SINON,RETOURNER,ATTENDRE},
+    morecomment=[l]{//}
+}
+\lstdefinestyle{algorithmestyle}{
+    language=PseudoCode,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\bfseries\color{blue!60!black},
+    commentstyle=\itshape\color{green!40!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    frame=single,
+    breaklines=true,
+    showstringspaces=false,
+    captionpos=b
+}
+
+\subsubsection{Initialisation et référencement des axes}
+
+Au démarrage, l'apport est coupé et chaque axe est déplacé vers son capteur d'origine. Le comptage incrémental de X et Y est remis à zéro à la détection ; Z est ensuite suivi à partir de la mesure de son codeur absolu.
+
+\begin{lstlisting}[style=algorithmestyle,caption={Référencement des axes au démarrage}]
+ALGORITHME Initialiser
+DEBUT
+    CTRLApport <- NonApport
+    CmdX <- 0 ; CmdY <- 0 ; CmdMotZ <- 0
+
+    POUR CHAQUE axe dans [X, Y, Z]
+        TANT_QUE CapteurZero(axe) == NonDetecte
+            Commande(axe) <- VitesseRecherche * SensOrigine(axe)
+            ActualiserMesures()
+        FIN TANT_QUE
+        Commande(axe) <- 0
+    FIN POUR
+
+    PositionX <- 0       // origine X detectee
+    PositionY <- 0       // origine Y detectee
+    PositionZ <- LireCodeurAbsZ() * 0.02 mm
+    Etat <- Attente
+FIN
+\end{lstlisting}
+
+\subsubsection{Réception et validation d'un ordre}
+
+Les ordres ne sont traités qu'après l'initialisation et lorsque le système est en attente. Un ordre invalide n'entraîne aucun déplacement. Pour les ordres dans la couche courante, la consigne Z est fixée à la hauteur mesurée au début du déplacement.
+
+\begin{lstlisting}[style=algorithmestyle,caption={Validation et préparation d'un ordre utilisateur}]
+ALGORITHME TraiterOrdres
+DEBUT
+    TANT_QUE Vrai
+        ATTENDRE un Ordre utilisateur
+        CTRLApport <- NonApport
+
+        SI Ordre == DepLibre(XDest, YDest, ZDest)
+            Cible <- (XDest, YDest, ZDest)
+            TypeMvt <- Droit
+            Deposer <- Faux
+        SINON SI Ordre == DepLibreDsCouche(XDest, YDest)
+            Cible <- (XDest, YDest, PositionZ)
+            TypeMvt <- Droit
+            Deposer <- Faux
+        SINON SI Ordre == DepDroitMatDsCouche(XDest, YDest)
+            Cible <- (XDest, YDest, PositionZ)
+            TypeMvt <- Droit
+            Deposer <- Vrai
+        SINON SI Ordre == DepCourbeMatDsCouche(XDest, YDest)
+            Cible <- (XDest, YDest, PositionZ)
+            TypeMvt <- Courbe
+            Deposer <- Vrai
+        SINON
+            CONTINUER       // ordre non reconnu
+        FIN SI
+
+        SI XDest hors de [-200, 200] mm
+           OU YDest hors de [0, 300] mm
+           OU (Ordre == DepLibre et ZDest hors de [0, 150] mm)
+            CONTINUER       // ordre rejete, aucun mouvement lance
+        FIN SI
+
+        ExecuterTrajectoire(Cible, TypeMvt, Deposer)
+    FIN TANT_QUE
+FIN
+\end{lstlisting}
+
+\subsubsection{Suivi de la trajectoire et commande du dépôt}
+
+Pour chaque consigne intermédiaire, la commande moteur est calculée à partir de l'erreur entre la position mesurée et la consigne. La fonction \texttt{Correcteur} représente la loi d'asservissement à préciser lors de la conception détaillée ; le signe de sa sortie fixe le sens de déplacement. La fonction $f$ fournit les points successifs de la trajectoire, avec le type \texttt{Droit} ou \texttt{Courbe} choisi lors du traitement de l'ordre.
+
+\begin{lstlisting}[style=algorithmestyle,caption={Exécution d'un déplacement avec ou sans dépôt}]
+ALGORITHME ExecuterTrajectoire(Cible, TypeMvt, Deposer)
+DEBUT
+    Position <- LirePositions(X, Y, Z)
+    Consigne <- f(VitLineaire, Position.X, Position.Y, Position.Z, TypeMvt)
+
+    SI Deposer == Vrai
+        CTRLApport <- Apport
+    SINON
+        CTRLApport <- NonApport
+    FIN SI
+
+    TANT_QUE Cible non atteinte par Position
+        Position <- LirePositions(X, Y, Z)
+
+        SI Consigne atteinte par Position
+            Consigne <- f(VitLineaire, Position.X, Position.Y, Position.Z, TypeMvt)
+        FIN SI
+
+        CmdX <- Correcteur(Consigne.X - Position.X)
+        CmdY <- Correcteur(Consigne.Y - Position.Y)
+        CmdMotZ <- Correcteur(Consigne.Z - Position.Z)
+    FIN TANT_QUE
+
+    CmdX <- 0 ; CmdY <- 0 ; CmdMotZ <- 0
+    CTRLApport <- NonApport
+FIN
+\end{lstlisting}
