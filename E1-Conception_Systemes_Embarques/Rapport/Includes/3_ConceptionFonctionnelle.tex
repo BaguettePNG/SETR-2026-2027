@@ -29,7 +29,7 @@ La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le s
 
 \subsection{Ecriture des algorithmes}
 
-Les algorithmes sont décrits indépendamment de la loi de commande détaillée des moteurs. Chaque capteur combiné fournit la position de son axe et signale la détection de l'origine ; les mesures de X et Y sont référencées à l'origine, tandis que Z fournit une position absolue. Une position est considérée atteinte lorsque l'erreur est au plus égale à la résolution de l'axe : $0{,}01\,\text{mm}$ pour X et Y, et $0{,}02\,\text{mm}$ pour Z. \\
+Les algorithmes sont décrits indépendamment de la loi de commande détaillée des moteurs. Les entrées \texttt{PosX}, \texttt{PosY} et \texttt{PosZ} regroupent la position de chaque axe et l'état de détection de son origine ; X et Y sont référencés à l'origine, tandis que Z fournit une position absolue. Une position est considérée atteinte lorsque l'erreur est au plus égale à la résolution de l'axe : $0{,}01\,\text{mm}$ pour X et Y, et $0{,}02\,\text{mm}$ pour Z. \\
 
 La fonction $f$ fournie dans le cahier des charges est utilisée pour produire les consignes intermédiaires. La cible de l'ordre en cours doit lui être accessible afin qu'elle puisse terminer la trajectoire ; si elle n'est pas déjà une donnée interne de $f$, elle devra être ajoutée à ses paramètres.
 
@@ -57,7 +57,7 @@ La fonction $f$ fournie dans le cahier des charges est utilisée pour produire l
 
 \subsubsection{Initialisation et référencement des axes}
 
-Au démarrage, l'apport est coupé et chaque axe est déplacé jusqu'à ce que son capteur de position combiné signale la détection de l'origine. Les positions X et Y sont alors référencées à zéro ; la position Z est lue directement sur son capteur.
+Au démarrage, l'apport est coupé et chaque axe est déplacé jusqu'à ce que l'entrée correspondante (\texttt{PosX}, \texttt{PosY} ou \texttt{PosZ}) signale la détection de l'origine. Les positions X et Y sont alors référencées à zéro ; la position Z est lue directement dans \texttt{PosZ}.
 
 \begin{lstlisting}[style=algorithmestyle,caption={Référencement des axes au démarrage}]
 ALGORITHME Initialiser
@@ -66,7 +66,7 @@ DEBUT
     CmdX <- 0 ; CmdY <- 0 ; CmdMotZ <- 0
 
     POUR CHAQUE axe dans [X, Y, Z]
-        TANT_QUE CapteurPos(axe).Origine == NonDetectee
+        TANT_QUE Pos(axe).Origine == NonDetectee
             Commande(axe) <- VitesseRecherche * SensOrigine(axe)
             ActualiserMesures()
         FIN TANT_QUE
@@ -75,7 +75,7 @@ DEBUT
 
     PositionX <- 0       // origine X detectee
     PositionY <- 0       // origine Y detectee
-    PositionZ <- CapteurPosZ.Position
+    PositionZ <- PosZ.Position
     Etat <- Attente
 FIN
 \end{lstlisting}

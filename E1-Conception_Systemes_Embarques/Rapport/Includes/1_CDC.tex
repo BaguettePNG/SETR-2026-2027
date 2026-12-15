@@ -25,19 +25,19 @@ L'imprimante 3D étudiée repose sur une architecture cartésienne à trois axes
         \textbf{Axe X} (\texttt{MvtX})
         & Plateau (profondeur)
         & 40 cm \newline ($-20$ cm à $+20$ cm)
-        & Capteur de position combiné : mesure et détection de l'origine \newline (précision : 0,01 mm)
+        & Entrée \texttt{PosX} : position et détection de l'origine \newline (précision : 0,01 mm)
         & Moteur DC piloté en tension \\
         \hline
         \textbf{Axe Y} (\texttt{MvtY})
         & Tête d'impression (le long de la barre)
         & 30 cm \newline (0 à 30 cm)
-        & Capteur de position combiné : mesure et détection de l'origine \newline (précision : 0,01 mm)
+        & Entrée \texttt{PosY} : position et détection de l'origine \newline (précision : 0,01 mm)
         & Moteur DC piloté en tension \\
         \hline
         \textbf{Axe Z} (\texttt{MvtZ})
         & Barre (verticale dans le portique)
         & 15 cm \newline (0 à 15 cm)
-        & Capteur de position combiné : mesure absolue et détection de l'origine \newline (précision : 0,02 mm)
+        & Entrée \texttt{PosZ} : position absolue et détection de l'origine \newline (précision : 0,02 mm)
         & Moteur DC piloté en tension \\
         \hline
         \textbf{Extrusion}
@@ -49,10 +49,7 @@ L'imprimante 3D étudiée repose sur une architecture cartésienne à trois axes
     \end{tabularx}
 \end{table}
 
-Les moteurs des trois axes sont considérés identiques et commandés en tension,
-et non directement en position. Pour assurer la qualité d'impression,
-les déplacements s'effectuent à vitesse linéaire constante
-(\texttt{VitLineaire}). \\
+Les moteurs des trois axes sont considérés identiques et commandés en tension, et non directement en position. Pour assurer la qualité d'impression, les déplacements s'effectuent à vitesse linéaire constante (\texttt{VitLineaire}). \\
 
 Une fonction mathématique fournie,
 \[

@@ -4,9 +4,9 @@
 
 \begin{itemize}
     \item Utilisateur : permet d'émettre les ordres de déplacement au système (DepLibre, DepLibreDsCouche, DepDroitMatDsCouche, DepCourbeMatDsCouche).
-    \item Plateau : élément mobile selon l'axe X (profondeur) qui porte l'objet imprimé. Il est déplacé par un moteur piloté en tension et muni d'un capteur de position combiné, qui fournit sa position avec une précision de 0,01 mm et détecte l'origine de l'axe.
-    \item Tête d'impression : élément mobile selon l'axe Y (le long de la barre). Elle est déplacée par un moteur piloté en tension et munie d'un capteur de position combiné, qui fournit sa position avec une précision de 0,01 mm et détecte l'origine de l'axe. Elle contrôle aussi le dépôt du fil plastique à partir de la commande d'apport (Apport / Non Apport).
-    \item Barre de commande : élément mobile selon l'axe Z (vertical, dans le portique), qui permet de passer d'une couche à la suivante. Elle est déplacée par un moteur piloté en tension et munie d'un capteur de position combiné, qui fournit sa position absolue avec une précision de 0,02 mm et détecte l'origine de l'axe.
+    \item Plateau : élément mobile selon l'axe X (profondeur) qui porte l'objet imprimé. Il est déplacé par un moteur piloté en tension ; son information de position et de détection de l'origine est regroupée dans l'entrée \texttt{PosX} (résolution : 0,01 mm).
+    \item Tête d'impression : élément mobile selon l'axe Y (le long de la barre). Elle est déplacée par un moteur piloté en tension ; son information de position et de détection de l'origine est regroupée dans l'entrée \texttt{PosY} (résolution : 0,01 mm). Elle contrôle aussi le dépôt du fil plastique à partir de la commande d'apport (Apport / Non Apport).
+    \item Barre de commande : élément mobile selon l'axe Z (vertical, dans le portique), qui permet de passer d'une couche à la suivante. Elle est déplacée par un moteur piloté en tension ; son information de position absolue et de détection de l'origine est regroupée dans l'entrée \texttt{PosZ} (résolution : 0,02 mm).
 \end{itemize}
 
 \begin{figure}[H]
@@ -15,10 +15,7 @@
     \caption{Schéma de l'environnement du système}
 \end{figure}
 
-Nous avons défini l'environnement de notre système vis-à-vis des différents modules externes.
-Dans le cas de l’utilisateur, aucune réponse n’est spécifiée dans le sujet ; il n’y a donc aucun
-renvoi de valeurs ou d’informations vers lui. Concernant la distance parcourue, nous partons du
-principe que chaque capteur de position fournit la position mesurée à la résolution de son axe (0,01 mm pour X et Y, 0,02 mm pour Z) ainsi que l'état de détection de l'origine.
+Nous avons défini l'environnement de notre système vis-à-vis des différents modules externes. Dans le cas de l’utilisateur, aucune réponse n’est spécifiée dans le sujet ; il n’y a donc aucun renvoi de valeurs ou ’informations vers lui. Concernant la distance parcourue, nous partons du principe que chaque capteur de position fournit la position mesurée à la résolution de son axe (0,01 mm pour X et Y, 0,02 mm pour Z) ainsi que l'état de détection de l'origine.
 
 
 \subsection{Délimitation des entrées - sorties}
@@ -56,8 +53,8 @@ Ordre & Entrée & Événement &
 CmdX & Sortie & Permanent &
 \texttt{Def CmdX = CMDMIN...CMDMAX} (tension moteur, signe = sens) ; \\
 \hline
-CapteurPosX & Entrée & Permanent &
-\texttt{Def CapteurPosX = \{Position: -200...+200 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,01 mm) ; \\
+PosX & Entrée & Permanent &
+\texttt{Def PosX = \{Position: -200...+200 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,01 mm) ; \\
 \hline
 \multicolumn{4}{|c|}{3 - Tête d'impression} \\
 \hline
@@ -67,16 +64,16 @@ CmdY & Sortie & Permanent &
 CTRLApport & Sortie & Permanent &
 \texttt{Def CTRLApport = [Apport | NonApport]} ; \\
 \hline
-CapteurPosY & Entrée & Permanent &
-\texttt{Def CapteurPosY = \{Position: 0...300 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,01 mm) ; \\
+PosY & Entrée & Permanent &
+\texttt{Def PosY = \{Position: 0...300 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,01 mm) ; \\
 \hline
 \multicolumn{4}{|c|}{4 - Barre} \\
 \hline
 CmdMotZ & Sortie & Permanent &
 \texttt{Def CmdMotZ = CMDMIN...CMDMAX} (tension moteur, signe = sens) ; \\
 \hline
-CapteurPosZ & Entrée & Permanent &
-\texttt{Def CapteurPosZ = \{Position: 0...150 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,02 mm) ; \\
+PosZ & Entrée & Permanent &
+\texttt{Def PosZ = \{Position: 0...150 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,02 mm) ; \\
 \hline
 \end{tabular}
 \caption{Délimitation des entrées-sorties du système}
@@ -84,8 +81,7 @@ CapteurPosZ & Entrée & Permanent &
 
 \subsection{Spécifications fonctionnelles}
 
-Les spécifications fonctionnelles correspondent à une étude du système vis-à-vis des entités
-de son environnement. Nous faisons cela par le biais d’une description sous la forme d’automates à états finis, mettant en évidence les états possibles du système. \\
+Les spécifications fonctionnelles correspondent à une étude du système vis-à-vis des entités de son environnement.Nous faisons cela par le biais d’une description sous la forme d’automates à états finis, mettant en évidence les états possibles du système. \\
 
 La figure~\ref{fig:reaction_utilisateur} présente l'automate de réaction du système vis-à-vis de l'entité \textbf{Utilisateur} (point de vue utilisateur). À partir de l'état initial d'\textbf{Attente}, l'arrivée de l'événement \texttt{Ordre} déclenche un aiguillage (\texttt{Ordre ?}) selon le type d'ordre reçu :
 
@@ -105,16 +101,7 @@ Une fois l'ordre pris en compte et traité, le système revient dans l'état d'\
 \label{fig:reaction_utilisateur}
 \end{figure}
 
-La figure~\ref{fig:reaction_objet} modélise le comportement du système vis-à-vis de l'\textbf{objet à imprimer} (point de vue fabrication / dépôt de matière). Après une phase d'initialisation (\texttt{Init}) amenant le système en état d'\textbf{Attente}, la réception d'un ordre active l'un des quatre états de déplacement :
-
-\begin{itemize}
-    \item \texttt{DepLibre} : maintient $\texttt{CTRLApport} := \texttt{NonApport}$ et vise la consigne complète $(\texttt{XDest}, \texttt{YDest}, \texttt{ZDest})$ (déplacement hors couche sans dépôt de matière) ;
-    \item \texttt{DepLibreDsCouche} : maintient $\texttt{CTRLApport} := \texttt{NonApport}$ et vise $(\texttt{XDest}, \texttt{YDest})$ tout en conservant \texttt{ZCourant} (déplacement à vide dans la couche courante) ;
-    \item \texttt{DepDroitMatDsCouche} : active $\texttt{CTRLApport} := \texttt{Apport}$ avec $\texttt{typeMvt} := \texttt{Droit}$ pour déposer du fil plastique en ligne droite jusqu'à $(\texttt{XDest}, \texttt{YDest})$ à la hauteur \texttt{ZCourant} ;
-    \item \texttt{DepCourbeMatDsCouche} : active $\texttt{CTRLApport} := \texttt{Apport}$ avec $\texttt{typeMvt} := \texttt{Courbe}$ pour déposer du fil plastique selon une trajectoire courbe jusqu'à $(\texttt{XDest}, \texttt{YDest})$ à la hauteur \texttt{ZCourant}.
-\end{itemize}
-
-Dans chacun de ces états, l'action \texttt{(*)} calcule itérativement la consigne suivante via $f(\texttt{VitLineaire}, X_{\text{prec}}, Y_{\text{prec}}, Z_{\text{prec}}, \texttt{typeMvt})$ et asservit les commandes \texttt{CmdX}, \texttt{CmdY} et \texttt{CmdMotZ} à vitesse linéaire constante. Dès que la condition \texttt{[position atteinte]} est satisfaite, l'action \texttt{(**)} remet les commandes moteurs à $0$ ainsi que $\texttt{CTRLApport} := \texttt{NonApport}$, puis ramène le système en \textbf{Attente}.
+La figure~\ref{fig:reaction_objet} décrit la fabrication du point de vue de l'\textbf{objet à imprimer}. Après l'initialisation, \texttt{Ordre()} lance le mode choisi (\texttt{DepLibre}, \texttt{DepLibreDsCouche}, \texttt{DepDroitMatDsCouche} ou \texttt{DepCourbeMatDsCouche}) ; le système suit la cible selon les positions des axes et active ou coupe \texttt{CTRLApport} selon le dépôt. Une fois la cible atteinte, il arrête les moteurs et revient en \textbf{Attente}.
 
 \begin{figure}[H]
 \centering
@@ -147,7 +134,7 @@ Les spécifications technologiques fixent les contraintes matérielles, d'interf
     \item \textbf{Encombrement et implantation :} le boîtier ou la carte électronique de commande doit être installé au pied de l'imprimante ou directement sous son plateau, dans un volume maximal strictement limité à $100\,\text{mm}$ de longueur, $100\,\text{mm}$ de largeur et $10\,\text{mm}$ de hauteur ($100\,\text{mm} \times 100\,\text{mm} \times 10\,\text{mm}$).
     \item \textbf{Interfaces capteurs :}
     \begin{itemize}
-        \item Trois capteurs de position combinés (\texttt{CapteurPosX}, \texttt{CapteurPosY}, \texttt{CapteurPosZ}), fournissant chacun la position de l'axe et l'état de détection de son origine ; la résolution est de $0,01\,\text{mm}$ pour X et Y, et de $0,02\,\text{mm}$ pour Z.
+        \item Trois entrées de position combinées (\texttt{PosX}, \texttt{PosY}, \texttt{PosZ}), fournissant chacune la position de l'axe et l'état de détection de son origine ; la résolution est de $0,01\,\text{mm}$ pour X et Y, et de $0,02\,\text{mm}$ pour Z.
     \end{itemize}
     \item \textbf{Interfaces actionneurs :}
     \begin{itemize}
