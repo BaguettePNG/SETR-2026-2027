@@ -4,9 +4,9 @@
 
 \begin{itemize}
     \item Utilisateur : permet d'émettre les ordres de déplacement au système (DepLibre, DepLibreDsCouche, DepDroitMatDsCouche, DepCourbeMatDsCouche).
-    \item Plateau : élément mobile selon l'axe X (profondeur) qui porte l'objet imprimé. Il est déplacé par un moteur piloté en tension et muni d'un codeur incrémental (précision 0,01 mm) et d'un capteur de position 0, qui fournissent sa position.
-    \item Tête d'impression : élément mobile selon l'axe Y (le long de la barre). Elle est déplacée par un moteur piloté en tension et munie d'un codeur incrémental (précision 0,01 mm) et d'un capteur de position 0. Elle contrôle aussi le dépôt du fil plastique à partir de la commande d'apport (Apport / Non Apport).
-    \item Barre de commande : élément mobile selon l'axe Z (vertical, dans le portique), qui permet de passer d'une couche à la suivante. Elle est déplacée par un moteur piloté en tension et munie d'un codeur absolu (précision 0,02 mm) et d'un capteur de position 0.
+    \item Plateau : élément mobile selon l'axe X (profondeur) qui porte l'objet imprimé. Il est déplacé par un moteur piloté en tension et muni d'un capteur de position combiné, qui fournit sa position avec une précision de 0,01 mm et détecte l'origine de l'axe.
+    \item Tête d'impression : élément mobile selon l'axe Y (le long de la barre). Elle est déplacée par un moteur piloté en tension et munie d'un capteur de position combiné, qui fournit sa position avec une précision de 0,01 mm et détecte l'origine de l'axe. Elle contrôle aussi le dépôt du fil plastique à partir de la commande d'apport (Apport / Non Apport).
+    \item Barre de commande : élément mobile selon l'axe Z (vertical, dans le portique), qui permet de passer d'une couche à la suivante. Elle est déplacée par un moteur piloté en tension et munie d'un capteur de position combiné, qui fournit sa position absolue avec une précision de 0,02 mm et détecte l'origine de l'axe.
 \end{itemize}
 
 \begin{figure}[H]
@@ -18,8 +18,7 @@
 Nous avons défini l'environnement de notre système vis-à-vis des différents modules externes.
 Dans le cas de l’utilisateur, aucune réponse n’est spécifiée dans le sujet ; il n’y a donc aucun
 renvoi de valeurs ou d’informations vers lui. Concernant la distance parcourue, nous partons du
-principe que le capteur incrémental envoie une information tous les 0.01 mm parcourus ( 0.02 mm pour l'absolu), et que
-la distance sera calculée logiciellement.
+principe que chaque capteur de position fournit la position mesurée à la résolution de son axe (0,01 mm pour X et Y, 0,02 mm pour Z) ainsi que l'état de détection de l'origine.
 
 
 \subsection{Délimitation des entrées - sorties}
@@ -57,11 +56,8 @@ Ordre & Entrée & Événement &
 CmdX & Sortie & Permanent &
 \texttt{Def CmdX = CMDMIN...CMDMAX} (tension moteur, signe = sens) ; \\
 \hline
-CodeurIncX & Entrée & Permanent &
-\texttt{Def CodeurIncX = impulsion} (1 impulsion = 0,01 mm, course 0...40 000 pas) ; \\
-\hline
-CapteurZeroX & Entrée & Permanent &
-\texttt{Def CapteurZeroX = [Détecté | NonDétecté]} ; \\
+CapteurPosX & Entrée & Permanent &
+\texttt{Def CapteurPosX = \{Position: -200...+200 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,01 mm) ; \\
 \hline
 \multicolumn{4}{|c|}{3 - Tête d'impression} \\
 \hline
@@ -71,22 +67,16 @@ CmdY & Sortie & Permanent &
 CTRLApport & Sortie & Permanent &
 \texttt{Def CTRLApport = [Apport | NonApport]} ; \\
 \hline
-CodeurIncY & Entrée & Permanent &
-\texttt{Def CodeurIncY = impulsion} (1 impulsion = 0,01 mm, course 0...30 000 pas) ; \\
-\hline
-CapteurZeroY & Entrée & Permanent &
-\texttt{Def CapteurZeroY = [Détecté | NonDétecté]} ; \\
+CapteurPosY & Entrée & Permanent &
+\texttt{Def CapteurPosY = \{Position: 0...300 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,01 mm) ; \\
 \hline
 \multicolumn{4}{|c|}{4 - Barre} \\
 \hline
 CmdMotZ & Sortie & Permanent &
 \texttt{Def CmdMotZ = CMDMIN...CMDMAX} (tension moteur, signe = sens) ; \\
 \hline
-CodeurAbsZ & Entrée & Permanent &
-\texttt{Def CodeurAbsZ = 0...7500} (1 pas = 0,02 mm, soit 0...150 mm) ; \\
-\hline
-CapteurZeroZ & Entrée & Permanent &
-\texttt{Def CapteurZeroZ = [Détecté | NonDétecté]} ; \\
+CapteurPosZ & Entrée & Permanent &
+\texttt{Def CapteurPosZ = \{Position: 0...150 mm ; Origine: [Détectée | NonDétectée]\}} (résolution : 0,02 mm) ; \\
 \hline
 \end{tabular}
 \caption{Délimitation des entrées-sorties du système}
@@ -157,9 +147,7 @@ Les spécifications technologiques fixent les contraintes matérielles, d'interf
     \item \textbf{Encombrement et implantation :} le boîtier ou la carte électronique de commande doit être installé au pied de l'imprimante ou directement sous son plateau, dans un volume maximal strictement limité à $100\,\text{mm}$ de longueur, $100\,\text{mm}$ de largeur et $10\,\text{mm}$ de hauteur ($100\,\text{mm} \times 100\,\text{mm} \times 10\,\text{mm}$).
     \item \textbf{Interfaces capteurs :}
     \begin{itemize}
-        \item Trois capteurs de fin de course / détection d'origine (\texttt{CapteurZeroX}, \texttt{CapteurZeroY}, \texttt{CapteurZeroZ}) permettant le recalage à la position $0$ de chaque axe ;
-        \item Deux codeurs incrémentaux pour les axes X et Y (impulsions au pas de $0,01\,\text{mm}$) ;
-        \item Un codeur absolu pour l'axe Z (mot numérique au pas de $0,02\,\text{mm}$).
+        \item Trois capteurs de position combinés (\texttt{CapteurPosX}, \texttt{CapteurPosY}, \texttt{CapteurPosZ}), fournissant chacun la position de l'axe et l'état de détection de son origine ; la résolution est de $0,01\,\text{mm}$ pour X et Y, et de $0,02\,\text{mm}$ pour Z.
     \end{itemize}
     \item \textbf{Interfaces actionneurs :}
     \begin{itemize}
