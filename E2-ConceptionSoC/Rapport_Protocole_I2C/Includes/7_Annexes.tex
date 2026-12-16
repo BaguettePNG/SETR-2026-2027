@@ -1,1 +1,483 @@
 \section{Annexes}
+
+\subsection{Horloge}
+
+\begin{VHDLcode}[caption={Code VHDL de la fonction Horloge}, label={lst:v}]
+--
+-- VHDL Architecture IP_I2C_lib.GestionHorloge.arch
+--
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+USE ieee.std_logic_arith.all;
+
+ENTITY GestionHorloge IS
+   GENERIC(
+      F_CLK : integer := 50000000
+   );
+   PORT( 
+      CLK         : IN  std_logic;
+      Config      : IN  std_logic_vector (15 DOWNTO 0);
+      SCL         : OUT std_logic;
+      SCL_Interne : OUT std_logic
+   );
+END GestionHorloge;
+
+ARCHITECTURE arch OF GestionHorloge IS
+
+   constant DIV_100K : integer := F_CLK / 200000;
+   constant DIV_400K : integer := F_CLK / 800000;
+   constant DIV_1M   : integer := F_CLK / 2000000;
+   constant DIV_3M4  : integer := F_CLK / 6800000;
+
+   signal cpt     : integer range 0 to DIV_100K := 0;
+   signal scl_reg : std_logic := '1';
+
+BEGIN
+
+   SCL         <= scl_reg;
+   SCL_Interne <= scl_reg;
+
+   p_clk_div : process(CLK)
+      variable div_val : integer range 1 to DIV_100K;
+   begin
+      if rising_edge(CLK) then
+         if Config(0) = '0' then
+            cpt     <= 0;
+            scl_reg <= '1';
+         else
+            case Config(6 downto 5) is
+               when "00"   => div_val := DIV_100K;
+               when "01"   => div_val := DIV_400K;
+               when "10"   => div_val := DIV_1M;
+               when "11"   => div_val := DIV_3M4;
+               when others => div_val := DIV_100k;
+            end case;
+
+            if cpt >= (div_val - 1) then
+               cpt     <= 0;
+               scl_reg <= not scl_reg;
+            else
+               cpt <= cpt + 1;
+            end if;
+         end if;
+      end if;
+   end process p_clk_div;
+
+END ARCHITECTURE arch;
+\end{VHDLcode}
+
+\subsection{Horloge}
+
+\begin{VHDLcode}[caption={Code VHDL de la fonction Write}, label={lst:v}]
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+USE ieee.numeric_std.all;
+
+entity Write is
+    port (
+        Addr       : in  std_logic_vector(23 downto 1);
+        CLK        : in  std_logic;
+        DBus       : in  std_logic_vector(15 downto 0);
+        RnW        : in  std_logic;
+        nAs        : in  std_logic;
+        nBE        : in  std_logic;
+        nCS        : in  std_logic;
+        nRST       : in  std_logic;
+        Config     : out std_logic_vector(15 downto 0);
+        DataReq    : out std_logic;
+        DataToSend : out std_logic_vector(15 downto 0)
+    );
+end entity Write;
+
+architecture RTL of Write is
+
+    signal reg_config : std_logic_vector(15 downto 0) := (others => '0');
+    signal write_data : std_logic_vector(15 downto 0) := (others => '0');
+    signal reg_req    : std_logic := '0';
+
+begin
+
+    Config     <= reg_config;
+    DataToSend <= write_data;
+    DataReq    <= reg_req;
+
+    process (CLK, nRST)
+    begin
+        if nRST = '0' then
+            reg_config <= (others => '0');
+            write_data <= (others => '0');
+            reg_req    <= '0';
+        elsif rising_edge(CLK) then
+            -- Remise a zero par defaut pour faire une impulsion synchrone sur DataReq
+            reg_req <= '0';
+
+            if (nCS = '0') and (nAs = '0') and (nBE = '0') then
+                if RnW = '0' then
+                    -- Cycle d'ECRITURE
+                    case Addr is
+                        when "000" & x"00000" => -- Config (offset 0x00)
+                            reg_config <= DBus;
+                        when "000" & x"00003" => -- DATA_W (offset 0x06) : requete d'ecriture ('0')
+                            write_data <= DBus;
+                            reg_req    <= '0';
+                        when others =>
+                            null;
+                    end case;
+                else
+                    -- Cycle de LECTURE (RnW = '1') sur DATA_R (offset 0x04) : requete de lecture ('1')
+                    if Addr = ("000" & x"00002") then
+                        reg_req <= '1';
+                    end if;
+                end if;
+            end if;
+        end if;
+    end process;
+
+end architecture RTL;
+\end{VHDLcode}
+
+\subsection{Read}
+
+\begin{VHDLcode}[caption={Code VHDL de la fonction Read}, label={lst:v}]
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+USE ieee.numeric_std.all;
+
+entity Read is
+    port (
+        Addr           : in  std_logic_vector(23 downto 1);
+        Config         : in  std_logic_vector(15 downto 0);
+        DataToReceived : in  std_logic_vector(15 downto 0);
+        RnW            : in  std_logic;
+        Status         : in  std_logic_vector(15 downto 0);
+        nAs            : in  std_logic;
+        nBE            : in  std_logic;
+        nCS            : in  std_logic;
+        DBus           : out std_logic_vector(15 downto 0)
+    );
+end entity Read;
+
+architecture RTL of Read is
+
+    signal read_data : std_logic_vector(15 downto 0);
+    signal read_en   : boolean;
+
+begin
+
+    read_en <= (to_x01(nCS) = '0') and (to_x01(nAs) = '0') and
+               (to_x01(nBE) = '0') and (to_x01(RnW) = '1');
+
+    process (Addr, Config, Status, DataToReceived)
+    begin
+        case Addr is
+            when "000" & x"00000" => -- Adresse 0x0000
+                read_data <= Config;
+            when "000" & x"00001" => -- Adresse 0x0001
+                read_data <= Status;
+            when "000" & x"00002" => -- Adresse 0x0002
+                read_data <= DataToReceived;
+            when others =>
+                read_data <= (others => '0');
+        end case;
+    end process;
+
+    DBus <= read_data when read_en; -- else (others => 'Z');
+
+end architecture RTL;
+\end{VHDLcode}
+
+\subsection{Emission Reception}
+
+\begin{VHDLcode}[caption={Code VHDL de la fonction Emission Reception}, label={lst:v}]
+--
+-- VHDL Architecture IP_I2C_lib.EmissionReception.arch
+--
+LIBRARY ieee;
+USE ieee.std_logic_1164.ALL;
+USE ieee.numeric_std.ALL;
+
+ENTITY EmissionReception IS
+    PORT (
+        CLK            : IN    STD_LOGIC;
+        Config         : IN    STD_LOGIC_VECTOR (15 DOWNTO 0);
+        DataReq        : IN    STD_LOGIC;
+        DataToSend     : IN    STD_LOGIC_VECTOR (15 DOWNTO 0);
+        SCL_Interne    : IN    STD_LOGIC;
+        DataToReceived : OUT   STD_LOGIC_VECTOR (15 DOWNTO 0);
+        IT             : OUT   STD_LOGIC;
+        Status         : OUT   STD_LOGIC_VECTOR (15 DOWNTO 0);
+        SDA            : INOUT STD_LOGIC
+    );
+END EmissionReception;
+
+ARCHITECTURE arch OF EmissionReception IS
+
+    TYPE state_t IS (
+        AUTRE, START, ADDRESS, ACK_ADDR,
+        WRITE, ACK_WRITE, READ, ACK_READ, STOP
+    );
+    SIGNAL curr_state : state_t := AUTRE;
+
+    -- Signaux internes
+    SIGNAL bit_cnt        : INTEGER RANGE 0 TO 7 := 0;
+    SIGNAL byte_cnt       : INTEGER RANGE 1 TO 4 := 1;
+    SIGNAL nb_bytes       : INTEGER RANGE 1 TO 4;
+    SIGNAL Interrupt_mode : INTEGER RANGE 0 TO 3;
+    SIGNAL shreg          : STD_LOGIC_VECTOR(7 DOWNTO 0) := (OTHERS => '0');
+    SIGNAL reg_status     : STD_LOGIC_VECTOR(7 DOWNTO 0) := (OTHERS => '0');
+    SIGNAL recslave       : STD_LOGIC := '0'; -- '1' si ACK ('0' sur SDA), '0' si NACK ('1' sur SDA)
+    SIGNAL err            : STD_LOGIC := '0';
+
+    SIGNAL Enable         : STD_LOGIC := '0';
+    SIGNAL Interrupt      : STD_LOGIC := '0';
+
+    -- Detection de fronts (echantillonnage sur CLK)
+    SIGNAL scl_d, sda_d   : STD_LOGIC := '1';
+    SIGNAL sda_in         : STD_LOGIC;
+    SIGNAL scl_rise       : STD_LOGIC;
+    SIGNAL scl_fall       : STD_LOGIC;
+    SIGNAL sda_rise       : STD_LOGIC;
+    SIGNAL sda_fall       : STD_LOGIC;
+
+    -- Pilotage open-drain de SDA
+    SIGNAL sda_oe         : STD_LOGIC := '0';
+    SIGNAL sda_out        : STD_LOGIC := '1';
+    SIGNAL busy           : STD_LOGIC := '0';
+
+BEGIN
+
+    -- Enable actif a l'etat haut : Config(0) = '1'
+    Enable <= '1' WHEN (Config(0) = '1') ELSE '0';
+
+    -- Nombre d'octets a transferer (1..4)
+    nb_bytes <= to_integer(unsigned(Config(4 DOWNTO 3))) + 1;
+
+    -- Mode d'interruption sur Config(2 downto 1)
+    Interrupt_mode <= to_integer(unsigned(Config(2 DOWNTO 1)));
+
+    -- Ramene SDA sur un niveau logique propre ('0' ou '1')
+    sda_in <= to_x01(SDA);
+
+    -- Detection des fronts
+    scl_rise <= '1' WHEN (SCL_Interne = '1' AND scl_d = '0') ELSE '0';
+    scl_fall <= '1' WHEN (SCL_Interne = '0' AND scl_d = '1') ELSE '0';
+    sda_rise <= '1' WHEN (sda_in = '1' AND sda_d = '0') ELSE '0';
+    sda_fall <= '1' WHEN (sda_in = '0' AND sda_d = '1') ELSE '0';
+
+    -- Sortie open-drain : force '0' si actif bas, sinon relache ('Z')
+    SDA <= '0' WHEN (sda_oe = '1' AND sda_out = '0') ELSE 'Z';
+
+    -- Bus de sortie complets (16 bits sans bits 'U')
+    IT                          <= Interrupt;
+    Status(15 DOWNTO 8)         <= (OTHERS => '0');
+    Status(7 DOWNTO 0)          <= reg_status;
+    DataToReceived(15 DOWNTO 8) <= (OTHERS => '0');
+    DataToReceived(7 DOWNTO 0)  <= shreg;
+
+    -- Machine a etats, chemin de donnees, pilotage SDA et IT (synchrone sur CLK)
+    p_fsm_data : PROCESS (CLK)
+        VARIABLE v_ack      : STD_LOGIC;
+        VARIABLE v_next_cnt : INTEGER RANGE 1 TO 4;
+    BEGIN
+        IF rising_edge(CLK) THEN
+            scl_d     <= SCL_Interne;
+            sda_d     <= sda_in;
+            Interrupt <= '0';
+
+            CASE curr_state IS
+
+                WHEN AUTRE =>
+                    busy    <= '0';
+                    sda_oe  <= '0';
+                    sda_out <= '1';
+                    IF sda_fall = '1' AND SCL_Interne = '1' AND Enable = '1' THEN
+                        busy       <= '1';
+                        bit_cnt    <= 7;
+                        byte_cnt   <= 1;
+                        reg_status <= (OTHERS => '0');
+                        err        <= '0';
+                        recslave   <= '0';
+                        shreg      <= Config(15 DOWNTO 9) & DataReq;
+                        curr_state <= START;
+                    END IF;
+
+                WHEN START =>
+                    IF scl_fall = '1' THEN
+                        sda_oe     <= '1';
+                        sda_out    <= shreg(7);
+                        bit_cnt    <= 7;
+                        curr_state <= ADDRESS;
+                    END IF;
+
+                WHEN ADDRESS =>
+                    IF scl_fall = '1' THEN
+                        IF bit_cnt > 0 THEN
+                            bit_cnt <= bit_cnt - 1;
+                            sda_oe  <= '1';
+                            sda_out <= shreg(bit_cnt - 1);
+                        ELSE
+                            -- Relache SDA pour laisser l'esclave repondre ACK/NACK
+                            sda_oe     <= '0';
+                            sda_out    <= '1';
+                            curr_state <= ACK_ADDR;
+                        END IF;
+                    END IF;
+
+                WHEN ACK_ADDR =>
+                    IF scl_rise = '1' THEN
+                        IF sda_in = '0' THEN
+                            v_ack := '1';
+                        ELSE
+                            v_ack := '0';
+                        END IF;
+                        recslave <= v_ack;
+                    END IF;
+
+                    IF scl_fall = '1' THEN
+                        IF v_ack = '0' THEN
+                            err <= '1';
+                            IF DataReq = '0' THEN
+                                reg_status <= "00000010"; -- EmissionError (bit 1)
+                            ELSE
+                                reg_status <= "00000001"; -- ReceptionError (bit 0)
+                            END IF;
+                            sda_oe     <= '1';
+                            sda_out    <= '0'; -- prepare le STOP
+                            curr_state <= STOP;
+                        ELSIF DataReq = '0' THEN
+                            bit_cnt    <= 7;
+                            byte_cnt   <= 1;
+                            shreg      <= DataToSend(7 DOWNTO 0);
+                            sda_oe     <= '1';
+                            sda_out    <= DataToSend(7);
+                            curr_state <= WRITE;
+                        ELSE
+                            bit_cnt    <= 7;
+                            byte_cnt   <= 1;
+                            shreg      <= (OTHERS => '0');
+                            sda_oe     <= '0';
+                            sda_out    <= '1';
+                            curr_state <= READ;
+                        END IF;
+                    END IF;
+
+                WHEN WRITE =>
+                    IF scl_fall = '1' THEN
+                        IF bit_cnt > 0 THEN
+                            bit_cnt <= bit_cnt - 1;
+                            sda_oe  <= '1';
+                            sda_out <= shreg(bit_cnt - 1);
+                        ELSE
+                            -- Relache SDA pour lire l'ACK/NACK de l'esclave
+                            sda_oe     <= '0';
+                            sda_out    <= '1';
+                            curr_state <= ACK_WRITE;
+                        END IF;
+                    END IF;
+
+                WHEN ACK_WRITE =>
+                    IF scl_rise = '1' THEN
+                        IF sda_in = '0' THEN
+                            v_ack := '1';
+                        ELSE
+                            v_ack := '0';
+                        END IF;
+                        recslave <= v_ack;
+                    END IF;
+
+                    IF scl_fall = '1' THEN
+                        IF v_ack = '1' THEN
+                            IF Interrupt_mode = 1 OR Interrupt_mode = 3 THEN
+                                Interrupt <= '1';
+                            END IF;
+
+                            IF byte_cnt /= nb_bytes THEN
+                                v_next_cnt := byte_cnt + 1;
+                                byte_cnt   <= v_next_cnt;
+                                bit_cnt    <= 7;
+                                shreg      <= DataToSend(7 DOWNTO 0);
+                                sda_oe     <= '1';
+                                sda_out    <= DataToSend(7);
+                                curr_state <= WRITE;
+                            ELSE
+                                reg_status <= "00001000"; -- EmissionOK (bit 3)
+                                sda_oe     <= '1';
+                                sda_out    <= '0'; -- prepare le STOP
+                                curr_state <= STOP;
+                            END IF;
+                        ELSE
+                            err        <= '1';
+                            reg_status <= "00000010"; -- EmissionError (bit 1)
+                            IF Interrupt_mode = 1 OR Interrupt_mode = 3 THEN
+                                Interrupt <= '1';
+                            END IF;
+                            sda_oe     <= '1';
+                            sda_out    <= '0'; -- prepare le STOP
+                            curr_state <= STOP;
+                        END IF;
+                    END IF;
+
+                WHEN READ =>
+                    IF scl_rise = '1' THEN
+                        shreg(bit_cnt) <= sda_in;
+                    END IF;
+
+                    IF scl_fall = '1' THEN
+                        IF bit_cnt > 0 THEN
+                            bit_cnt <= bit_cnt - 1;
+                            sda_oe  <= '0';
+                            sda_out <= '1';
+                        ELSE
+                            IF Interrupt_mode = 2 OR Interrupt_mode = 3 THEN
+                                Interrupt <= '1';
+                            END IF;
+                            -- ACK ('0') si d'autres octets suivent, NACK ('1') si dernier octet
+                            sda_oe <= '1';
+                            IF byte_cnt /= nb_bytes THEN
+                                sda_out <= '0';
+                            ELSE
+                                sda_out <= '1';
+                            END IF;
+                            curr_state <= ACK_READ;
+                        END IF;
+                    END IF;
+
+                WHEN ACK_READ =>
+                    IF scl_fall = '1' THEN
+                        IF byte_cnt /= nb_bytes THEN
+                            v_next_cnt := byte_cnt + 1;
+                            byte_cnt   <= v_next_cnt;
+                            bit_cnt    <= 7;
+                            shreg      <= (OTHERS => '0');
+                            sda_oe     <= '0';
+                            sda_out    <= '1';
+                            curr_state <= READ;
+                        ELSE
+                            reg_status <= "00000100"; -- ReceptionOK (bit 2)
+                            sda_oe     <= '1';
+                            sda_out    <= '0'; -- prepare le STOP
+                            curr_state <= STOP;
+                        END IF;
+                    END IF;
+
+                WHEN STOP =>
+                    IF SCL_Interne = '0' THEN
+                        sda_oe  <= '1';
+                        sda_out <= '0';
+                    ELSE
+                        -- SCL est a '1' : relache SDA pour generer le front montant STOP (0 -> 1)
+                        sda_oe     <= '0';
+                        sda_out    <= '1';
+                        busy       <= '0';
+                        curr_state <= AUTRE;
+                    END IF;
+
+                WHEN OTHERS =>
+                    curr_state <= AUTRE;
+
+            END CASE;
+        END IF;
+    END PROCESS p_fsm_data;
+
+END ARCHITECTURE arch;
+\end{VHDLcode}
