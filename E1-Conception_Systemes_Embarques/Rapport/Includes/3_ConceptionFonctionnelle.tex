@@ -2,16 +2,16 @@
 
 \subsection{Décomposition fonctionnelle}
 
-Le système assure le pilotage des trois axes et la commande du dépôt de matière. Sa décomposition fonctionnelle est la suivante :
+Le système assure le pilotage des trois axes et la commande du dépôt de matière. Chaque axe est asservi en position par son propre correcteur PID. La décomposition fonctionnelle est la suivante :
 \begin{itemize}
     \item \textbf{Traiter un ordre utilisateur} : reconnaître le type d'ordre, mémoriser sa cible et vérifier que les coordonnées sont dans les courses autorisées ;
     \item \textbf{Initialiser les axes} : rechercher les capteurs d'origine et établir les positions de référence ;
     \item \textbf{Générer la trajectoire} : calculer successivement les consignes intermédiaires à vitesse linéaire constante ;
-    \item \textbf{Asservir les axes X, Y et Z} : comparer les positions mesurées aux consignes et piloter les moteurs ;
+    \item \textbf{Asservir les axes X, Y et Z} : calculer, pour chaque axe, l'écart entre la consigne et la position mesurée, puis appliquer le correcteur PID associé pour commander le moteur ;
     \item \textbf{Gérer le dépôt} : activer l'apport uniquement pendant un déplacement avec dépôt, puis le désactiver à la fin de l'ordre.
 \end{itemize}
 
-La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le système de pilotage et les éléments de son environnement. La figure~\ref{fig:decomposition_fonctionnelle} détaille ensuite une première décomposition du système en fonctions de gestion des ordres, de pilotage de l'impression et de commande des axes.
+La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le système de pilotage et les éléments de son environnement. La figure~\ref{fig:decomposition_fonctionnelle} détaille une première décomposition des fonctions de gestion des ordres, de pilotage de l'impression et de commande des axes. Les figures~\ref{fig:structure_commande} et~\ref{fig:asservissement_pid_axe} précisent ensuite la commande des axes et la boucle PID d'un axe.
 
 \begin{figure}[H]
     \centering
@@ -27,7 +27,23 @@ La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le s
     \label{fig:decomposition_fonctionnelle}
 \end{figure}
 
-\subsection{Ecriture des algorithmes}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/3_ConceptionFonctionnelle/StructCommande_DécompFonct.pdf}
+    \caption{Décomposition fonctionnelle de la structure de commande des axes}
+    \label{fig:structure_commande}
+\end{figure}
+
+Chaque axe possède une boucle de régulation indépendante. Le correcteur PID de l'axe reçoit sa consigne de position et la mesure correspondante ; il calcule l'erreur et produit la commande en tension du moteur. Les gains sont propres à chaque axe et restent à déterminer lors du réglage.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{Images/3_ConceptionFonctionnelle/Asservissement_1Axe_DécompFonct.pdf}
+    \caption{Décomposition fonctionnelle de l'asservissement PID d'un axe}
+    \label{fig:asservissement_pid_axe}
+\end{figure}
+
+\subsection{Écriture des algorithmes}
 
 Les algorithmes sont décrits indépendamment de la loi de commande détaillée des moteurs. Les entrées \texttt{PosX}, \texttt{PosY} et \texttt{PosZ} regroupent la position de chaque axe et l'état de détection de son origine ; X et Y sont référencés à l'origine, tandis que Z fournit une position absolue. Une position est considérée atteinte lorsque l'erreur est au plus égale à la résolution de l'axe : $0{,}01\,\text{mm}$ pour X et Y, et $0{,}02\,\text{mm}$ pour Z. \\
 
@@ -122,9 +138,16 @@ DEBUT
 FIN
 \end{lstlisting}
 
-\subsubsection{Suivi de la trajectoire et commande du dépôt}
+\subsubsection{Suivi de trajectoire et asservissement PID}
 
-Pour chaque consigne intermédiaire, la commande moteur est calculée à partir de l'erreur entre la position mesurée et la consigne. La fonction \texttt{Correcteur} représente la loi d'asservissement à préciser lors de la conception détaillée ; le signe de sa sortie fixe le sens de déplacement. La fonction $f$ fournit les points successifs de la trajectoire, avec le type \texttt{Droit} ou \texttt{Courbe} choisi lors du traitement de l'ordre.
+La fonction $f$ fournit les consignes intermédiaires de la trajectoire, selon le type \texttt{Droit} ou \texttt{Courbe} choisi pour l'ordre. À chaque mise à jour, le système calcule une erreur par axe : $e_X = Consigne.X - Position.X$, $e_Y = Consigne.Y - Position.Y$ et $e_Z = Consigne.Z - Position.Z$. Trois correcteurs PID indépendants transforment ces erreurs en commandes moteur :
+
+\[
+Cmd_i(t) = K_{p,i}e_i(t) + K_{i,i}\int_0^t e_i(\tau)\,d\tau + K_{d,i}\frac{de_i(t)}{dt},
+\qquad i \in \{X,Y,Z\}.
+\]
+
+Le terme proportionnel réagit à l'erreur présente, le terme intégral accumule l'erreur dans le temps et le terme dérivé réagit à son évolution. Les sorties sont limitées à la plage de commande admise par les moteurs ; leur signe détermine le sens du mouvement. Les gains PID, la période d'échantillonnage et les modalités de limitation restent à fixer lors de la conception détaillée et du réglage expérimental.
 
 \begin{lstlisting}[style=algorithmestyle,caption={Exécution d'un déplacement avec ou sans dépôt}]
 ALGORITHME ExecuterTrajectoire(Cible, TypeMvt, Deposer)
@@ -145,12 +168,20 @@ DEBUT
             Consigne <- f(VitLineaire, Position.X, Position.Y, Position.Z, TypeMvt)
         FIN SI
 
-        CmdX <- Correcteur(Consigne.X - Position.X)
-        CmdY <- Correcteur(Consigne.Y - Position.Y)
-        CmdMotZ <- Correcteur(Consigne.Z - Position.Z)
+        ErreurX <- Consigne.X - Position.X
+        ErreurY <- Consigne.Y - Position.Y
+        ErreurZ <- Consigne.Z - Position.Z
+
+        CmdX <- Saturer(CorrecteurPID_X(ErreurX), CMDMIN, CMDMAX)
+        CmdY <- Saturer(CorrecteurPID_Y(ErreurY), CMDMIN, CMDMAX)
+        CmdMotZ <- Saturer(CorrecteurPID_Z(ErreurZ), CMDMIN, CMDMAX)
     FIN TANT_QUE
 
     CmdX <- 0 ; CmdY <- 0 ; CmdMotZ <- 0
     CTRLApport <- NonApport
 FIN
 \end{lstlisting}
+
+\subsubsection{Commande du dépôt de matière}
+
+La commande d'apport reste distincte des boucles PID de position. Elle est activée au début d'un ordre de dépôt rectiligne ou courbe et désactivée pour un déplacement sans dépôt, à l'atteinte de la cible ou au rejet d'un ordre.
