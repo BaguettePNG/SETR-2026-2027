@@ -1,13 +1,210 @@
 \section{Conception architecturale}
 
-\subsection{Introduction des Interfaces}
+\subsection{Introduction des interfaces}
 
-\subsubsection{Interface ...}
+\textbf{Objectif :} prise en compte des contraintes sur les entrées-sorties du système.
+Chaque échange de la solution fonctionnelle (figure~6) est associé à une interface physique,
+décomposée en fonctions matérielles et logicielles. La mise en œuvre de l'échange avec l'utilisateur
+est volontairement simple, le cahier des charges ne précisant pas de technologie.
 
-\subsubsection{Interface ...}
+% >>> FIGURE 7 : voir description donnée après le code <<<
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/archi_interfaces.pdf}
+  \caption{Conception architecturale du système de pilotage}
+\end{figure}
 
-\subsection{Partitionnement Hardware / Software}
+\subsubsection{Interface capteurs de position (PosX, PosY, PosZ)}
 
-\subsubsection{Définition des ressources Hardware}
+\textit{Hypothèse :} les axes X et Y sont équipés de codeurs incrémentaux en quadrature
+(voies A et B) et d'un capteur de fin de course matérialisant l'origine. L'axe Z est équipé
+d'un capteur de position absolue à sortie numérique (bus SPI), conformément au cahier des
+charges (« position absolue »).
 
-\subsubsection{Définition des ressources Software}
+\paragraph{Axes X et Y (relatifs).}
+La position est obtenue en comptant les impulsions des voies A/B avec un compteur matériel
+en mode codeur. Le compteur est remis à zéro lorsque l'origine est détectée (algorithme
+\texttt{Initialiser}, section~4.3.1).
+\begin{itemize}
+  \item Résolution : 0,01~mm par incrément.
+  \item Taille des données : course X = 40~000 pas et course Y = 30~000 pas, soit
+  $2^{15} < 40\,000 < 2^{16}$ : un mot de \textbf{16 bits} par axe.
+  \item Fréquence des impulsions : avec l'hypothèse $V_{\text{lin}} \le 100$~mm/s,
+  $f = 100/0{,}01 = 10\,000$ impulsions/s, soit une période minimale de 100~µs.
+  Cette fréquence justifie un comptage matériel plutôt que logiciel.
+\end{itemize}
+
+\paragraph{Axe Z (absolu).}
+La position est lue par une transaction SPI de 16 bits, dont 13 bits utiles
+(7~500 pas de 0,02~mm, $2^{13}=8192$). Le transfert est cadencé par l'horloge \texttt{H} et
+réalisé par le contrôleur SPI (DMA), sans attente active du processeur.
+
+\paragraph{Détection d'origine.}
+Chaque axe fournit un signal TOR (\texttt{Origine = Détectée / NonDétectée}) lu sur une
+entrée GPIO. Il n'est exploité que pendant la phase d'initialisation.
+
+\begin{figure}[H]
+  \centering
+  % FIGURE 8 : bloc "Interface Codeur" (voir description)
+  \includegraphics[width=0.7\textwidth]{figures/interface_codeur.pdf}
+  \caption{Bloc fonctionnel Interface Codeur (axes X et Y)}
+\end{figure}
+
+\subsubsection{Interface moteurs et extrusion}
+
+Les trois moteurs DC sont pilotés en tension. La commande \texttt{CmdX}, \texttt{CmdY},
+\texttt{CmdMotZ} est signée (le signe fixe le sens). Elle est traduite en :
+\begin{itemize}
+  \item un signal \textbf{PWM} dont le rapport cyclique est proportionnel à $|Cmd|$
+  (résolution 10 bits, fréquence 20~kHz, hors bande audible) ;
+  \item un signal logique \textbf{DIR} fixant le sens de rotation, envoyé à l'étage de
+  puissance (pont en H).
+\end{itemize}
+La sortie \texttt{CTRLApport} est une sortie TOR directe (GPIO) vers l'organe d'extrusion,
+avec un étage de puissance si nécessaire. À la mise sous tension et en cas d'ordre invalide,
+elle est maintenue à \texttt{NonApport} (sûreté de fonctionnement, section~3.4).
+
+\subsubsection{Interface utilisateur}
+
+Les ordres sont transmis par liaison série (UART via adaptateur USB). Une trame est composée de
+1 octet de type d'ordre, 3 mots de 16 bits (\texttt{XDest}, \texttt{YDest}, \texttt{ZDest},
+ce dernier ignoré pour les ordres dans la couche) et d'un octet de contrôle (CRC), soit
+8 octets. Les trames reçues sont stockées dans la file de messages \texttt{FileOrdres}.
+Aucune réponse n'étant spécifiée vers l'utilisateur, seule la voie de réception est exploitée.
+
+\subsubsection{Introduction de l'horloge}
+
+L'asservissement des axes et la génération de trajectoire doivent s'exécuter à instants
+réguliers pour que la vitesse linéaire reste constante. On introduit donc une horloge
+matérielle \texttt{H} (période 1~ms) qui cadence les fonctions \texttt{GestionAxe} ;
+\texttt{PilotageImpression} est activée tous les 10 événements \texttt{H}, soit 10~ms.
+
+\subsection{Partitionnement matériel / logiciel}
+
+\textbf{Objectif :} répartir les fonctions entre ressources matérielles (circuits dédiés) et
+ressources logicielles (processeur programmable). Les critères sont ceux du TD : budget,
+nature des algorithmes, performance, précision, occupation, consommation et surface. Ici la
+contrainte d'encombrement (100~mm $\times$ 100~mm $\times$ 10~mm) pousse à minimiser le nombre
+de composants, donc à privilégier un seul microcontrôleur 32 bits.
+
+\paragraph{Principe d'estimation.}
+\[
+\text{Nbre d'instructions} = \text{Facteur d'expansion} \times \text{Nbre d'opérations}
+\]
+\[
+\text{Temps d'exécution} = \text{Nbre d'instructions} \times \text{Durée d'une instruction}
+\]
+Facteurs d'expansion : 5 (8 bits), 4 (16 bits), 3 (32 bits). On retient un processeur
+\textbf{32 bits à 10~MHz} dont une instruction dure 2 coups d'horloge :
+$T_{\text{inst}} = 2 \times 1/10^{7} = 200$~ns.
+
+\paragraph{Périodes d'activation (justification).}
+\begin{itemize}
+  \item \texttt{GestionAxeX/Y/Z} (asservissement) : 1~ms. À 100~mm/s l'axe se déplace de
+  0,1~mm entre deux activations, soit 10 résolutions de capteur.
+  \item \texttt{PilotageImpression} (fonction $f$, enchaînement des consignes) : 10~ms,
+  soit une consigne intermédiaire tous les 1~mm à 100~mm/s.
+  \item \texttt{GestionOrdres} : événementielle, au plus un ordre toutes les 100~ms
+  (hypothèse).
+  \item Réception UART : un octet toutes les 87~µs à 115~200 bauds (10 bits par octet).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{3.2cm}|p{3.3cm}|p{2.3cm}|p{2.2cm}|p{2.2cm}|}
+\hline
+\textbf{Fonction} & \textbf{Durée d'exécution} & \textbf{Période d'activation} &
+\textbf{Taux d'occupation} & \textbf{Type de ressource}\\
+\hline
+GestionAxeX & 15 op $\Rightarrow$ 45 inst $\Rightarrow$ 9~µs & 1~ms & 0,9~\% & Logicielle\\
+\hline
+GestionAxeY \& Apport & 15 op $\Rightarrow$ 45 inst $\Rightarrow$ 9~µs & 1~ms & 0,9~\% & Logicielle\\
+\hline
+GestionAxeZ & 15 op $\Rightarrow$ 45 inst $\Rightarrow$ 9~µs & 1~ms & 0,9~\% & Logicielle\\
+\hline
+PilotageImpression & 50 op $\Rightarrow$ 150 inst $\Rightarrow$ 30~µs & 10~ms & 0,3~\% & Logicielle\\
+\hline
+GestionOrdres & 20 op $\Rightarrow$ 60 inst $\Rightarrow$ 12~µs & 100~ms (min.) & 0,012~\% & Logicielle\\
+\hline
+Réception UART (par octet) & 5 op $\Rightarrow$ 15 inst $\Rightarrow$ 3~µs & 87~µs (pendant une trame) & 3,4~\% (rafale) & Matérielle (UART) + ISR\\
+\hline
+Comptage codeurs X, Y & -- & impulsions (100~µs min.) & 0~\% & Matérielle (timers mode codeur)\\
+\hline
+Lecture capteur Z & transfert SPI (DMA) & 1~ms & $\approx 0$~\% & Matérielle (SPI + DMA)\\
+\hline
+Génération PWM, DIR, CTRLApport & -- & -- & 0~\% & Matérielle (timer PWM, GPIO)\\
+\hline
+Horloge \texttt{H} & -- & 1~ms & -- & Matérielle (timer)\\
+\hline
+\end{tabular}
+\caption{Estimation des temps d'exécution et des taux d'occupation}
+\end{table}
+
+\paragraph{Analyse.}
+\begin{itemize}
+  \item La fonction $f$ est la plus coûteuse (racine carrée, division). Sans unité flottante,
+  elle est implémentée en arithmétique entière, avec des positions exprimées en centièmes
+  de millimètre (valeurs 16 bits).
+  \item Charge logicielle cumulée hors réception : $3 \times 0{,}9 + 0{,}3 + 0{,}012 \approx 3{,}0~\%$.
+  Pendant la réception d'une trame, la charge monte au plus à $3{,}0 + 3{,}4 \approx 6{,}4~\%$.
+  Cela laisse une très grande marge et valide une réalisation majoritairement logicielle
+  sur un seul microcontrôleur.
+  \item Les fonctions à contrainte temporelle forte (comptage des impulsions, PWM, base de temps)
+  sont réalisées en matériel, car elles seraient trop coûteuses ou trop imprécises en logiciel.
+\end{itemize}
+
+\subsection{Définition des ressources matérielles}
+
+% >>> FIGURE 9 : processeur au centre + périphériques (voir description) <<<
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/ressources_hw.pdf}
+  \caption{Ressources matérielles du système}
+\end{figure}
+
+Les périphériques du microcontrôleur 32 bits (10~MHz) nécessaires sont :
+\begin{itemize}
+  \item 2 timers en mode codeur (axes X et Y) ;
+  \item 1 timer pour l'horloge \texttt{H} (1~ms) ;
+  \item 1 timer PWM à 3 canaux (moteurs X, Y, Z) ;
+  \item 1 UART (interface utilisateur) ;
+  \item 1 SPI avec DMA (capteur absolu de l'axe Z) ;
+  \item 8 GPIO : 3 signaux DIR, 1 sortie \texttt{CTRLApport}, 3 entrées d'origine, 1 chip select SPI.
+\end{itemize}
+Les composants externes sont : 3 étages de puissance (ponts en H), l'alimentation, les capteurs
+et l'adaptateur USB-série.
+
+\subsection{Définition des ressources logicielles}
+
+% >>> FIGURE 10 : schéma d'implantation (voir description) <<<
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/implantation_hw_sw.pdf}
+  \caption{Schéma d'implantation des ressources matérielles / logicielles}
+\end{figure}
+
+Les ressources logicielles sont : \texttt{GestionOrdres}, \texttt{PilotageImpression},
+\texttt{GestionAxeX}, \texttt{GestionAxeY\&Apport}, \texttt{GestionAxeZ}, ainsi que les
+pilotes (lecture des compteurs, écriture des rapports cycliques PWM). Les échanges internes
+conservent les types de la conception fonctionnelle :
+\begin{itemize}
+  \item \texttt{FileOrdres} : file de messages entre l'ISR UART et \texttt{GestionOrdres} ;
+  \item \texttt{ConsigneX/Y/Z}, \texttt{Apport}, \texttt{PosX/Y/Z} : variables partagées ;
+  \item \texttt{H} : événement périodique déclenchant les fonctions \texttt{GestionAxe}.
+\end{itemize}
+\texttt{GestionAxeX/Y/Z} contiennent le correcteur PID. Elles sont activées à la même
+période mais exécutées séquentiellement dans le gestionnaire de l'événement \texttt{H}.
+
+\subsection{Respect de la contrainte d'encombrement}
+
+Le volume maximal est de 100~mm $\times$ 100~mm $\times$ 10~mm. La solution tient sur une carte
+unique :
+\begin{itemize}
+  \item un microcontrôleur et des drivers en boîtiers CMS plats (QFN/QFP, hauteur $< 2$~mm) ;
+  \item une carte de 1,6~mm d'épaisseur, soit environ 8~mm disponibles pour les composants ;
+  \item des connecteurs à profil bas pour les capteurs, les moteurs et l'USB ;
+  \item l'alimentation de puissance externe à la carte, seule la régulation 3,3~V étant embarquée.
+\end{itemize}
+Le choix d'un seul microcontrôleur, rendu possible par le faible taux d'occupation ($<$ 7~\%),
+est donc cohérent avec cette contrainte.
