@@ -45,7 +45,7 @@ Chaque axe possède une boucle de régulation indépendante. Le correcteur PID d
 
 \subsection{Écriture des algorithmes}
 
-Les algorithmes sont décrits indépendamment de la loi de commande détaillée des moteurs. Les entrées \texttt{PosX}, \texttt{PosY} et \texttt{PosZ} regroupent la position de chaque axe et l'état de détection de son origine ; X et Y sont référencés à l'origine, tandis que Z fournit une position absolue. Une position est considérée atteinte lorsque l'erreur est au plus égale à la résolution de l'axe : $0{,}01\,\text{mm}$ pour X et Y, et $0{,}02\,\text{mm}$ pour Z. \\
+Les algorithmes précisent le rôle des trois correcteurs PID sans fixer leurs gains ni leur réalisation discrète. Les entrées \texttt{PosX}, \texttt{PosY} et \texttt{PosZ} regroupent la position de chaque axe et l'état de détection de son origine ; X et Y sont référencés à l'origine, tandis que Z fournit une position absolue. Une position est considérée atteinte lorsque l'erreur est au plus égale à la résolution de l'axe : $0{,}01\,\text{mm}$ pour X et Y, et $0{,}02\,\text{mm}$ pour Z. \\
 
 La fonction $f$ fournie dans le cahier des charges est utilisée pour produire les consignes intermédiaires. La cible de l'ordre en cours doit lui être accessible afin qu'elle puisse terminer la trajectoire ; si elle n'est pas déjà une donnée interne de $f$, elle devra être ajoutée à ses paramètres.
 
@@ -92,6 +92,7 @@ DEBUT
     PositionX <- 0       // origine X detectee
     PositionY <- 0       // origine Y detectee
     PositionZ <- PosZ.Position
+    InitialiserCorrecteursPID()
     Etat <- Attente
 FIN
 \end{lstlisting}
@@ -140,20 +141,21 @@ FIN
 
 \subsubsection{Suivi de trajectoire et asservissement PID}
 
-La fonction $f$ fournit les consignes intermédiaires de la trajectoire, selon le type \texttt{Droit} ou \texttt{Courbe} choisi pour l'ordre. À chaque mise à jour, le système calcule une erreur par axe : $e_X = Consigne.X - Position.X$, $e_Y = Consigne.Y - Position.Y$ et $e_Z = Consigne.Z - Position.Z$. Trois correcteurs PID indépendants transforment ces erreurs en commandes moteur :
+La fonction $f$ fournit les consignes intermédiaires de la trajectoire, selon le type \texttt{Droit} ou \texttt{Courbe} choisi pour l'ordre. À chaque période d'échantillonnage $T_s$, le système calcule une erreur par axe : $e_X = Consigne.X - Position.X$, $e_Y = Consigne.Y - Position.Y$ et $e_Z = Consigne.Z - Position.Z$. Trois correcteurs PID indépendants transforment ces erreurs en commandes moteur :
 
 \[
 Cmd_i(t) = K_{p,i}e_i(t) + K_{i,i}\int_0^t e_i(\tau)\,d\tau + K_{d,i}\frac{de_i(t)}{dt},
 \qquad i \in \{X,Y,Z\}.
 \]
 
-Le terme proportionnel réagit à l'erreur présente, le terme intégral accumule l'erreur dans le temps et le terme dérivé réagit à son évolution. Les sorties sont limitées à la plage de commande admise par les moteurs ; leur signe détermine le sens du mouvement. Les gains PID, la période d'échantillonnage et les modalités de limitation restent à fixer lors de la conception détaillée et du réglage expérimental.
+Cette équation exprime la loi PID en temps continu ; son approximation discrète sera exécutée à chaque période $T_s$. Le terme proportionnel réagit à l'erreur présente, le terme intégral accumule l'erreur dans le temps et le terme dérivé réagit à son évolution. Les sorties sont limitées à la plage de commande admise par les moteurs ; leur signe détermine le sens du mouvement. Les gains PID, la période d'échantillonnage et la gestion de la saturation de l'intégrale (anti-windup) restent à fixer lors de la conception détaillée et du réglage expérimental.
 
 \begin{lstlisting}[style=algorithmestyle,caption={Exécution d'un déplacement avec ou sans dépôt}]
 ALGORITHME ExecuterTrajectoire(Cible, TypeMvt, Deposer)
 DEBUT
     Position <- LirePositions(X, Y, Z)
     Consigne <- f(VitLineaire, Position.X, Position.Y, Position.Z, TypeMvt)
+    InitialiserCorrecteursPID()
 
     SI Deposer == Vrai
         CTRLApport <- Apport
@@ -162,6 +164,7 @@ DEBUT
     FIN SI
 
     TANT_QUE Cible non atteinte par Position
+        ATTENDRE prochain cycle de commande
         Position <- LirePositions(X, Y, Z)
 
         SI Consigne atteinte par Position
