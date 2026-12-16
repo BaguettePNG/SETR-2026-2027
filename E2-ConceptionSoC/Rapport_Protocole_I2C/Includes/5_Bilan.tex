@@ -1,1 +1,9 @@
 \section{Conclusion}
+
+Ce projet a couvert l'ensemble de la démarche de conception : établissement du cahier des charges, définition des spécifications, conception fonctionnelle, puis implémentation d'un contrôleur I\textsuperscript{2}C maître. Nous avons défini les registres de configuration et de statut, puis réparti le fonctionnement entre l'interface processeur, la gestion de l'horloge et le bloc d'émission-réception.
+\\
+
+Les simulations valident le comportement des blocs et leur intégration : accès aux registres, génération de SCL, écritures et lectures, transferts de plusieurs octets, sélection des vitesses et signalement des erreurs. La synthèse du VHDL aboutit à une réalisation matérielle du contrôleur et complète cette validation fonctionnelle.
+\\
+
+Le travail répond ainsi à l'objectif de disposer d'une IP I\textsuperscript{2}C configurable et réutilisable dans le SoC. Une prochaine étape consisterait à intégrer le circuit dans la plateforme cible et à le valider avec un esclave I\textsuperscript{2}C réel.

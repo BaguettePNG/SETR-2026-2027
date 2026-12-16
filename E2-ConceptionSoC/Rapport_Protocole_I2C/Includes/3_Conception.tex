@@ -2,16 +2,16 @@
 
 \subsection{Délimitation fonctionnelle}
 
-La figure \ref{fig:delimitation_fonctionnelle} illustre la délimitation fonctionnelle du contrôleur I2C. La délimitation fonctionnelle est définie par les relations d'entrées-sorties du composant. Le contrôleur I2C est un composant autonome qui communique avec l'entité Système à uP et l'entité Esclave distant via ces relations.
+La figure~\ref{fig:delimitation_fonctionnelle} présente les relations d'entrée et de sortie qui délimitent le contrôleur I\textsuperscript{2}C. Ce composant autonome communique ainsi avec le système à uP et l'esclave distant.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\linewidth]{Images/3_CONCEPTION/Délimitations entrées sorties.pdf}
-    \caption{Délimitation fonctionnelle du contrôleur I2C}
+    \caption{Délimitation fonctionnelle du contrôleur I\textsuperscript{2}C}
     \label{fig:delimitation_fonctionnelle}
 \end{figure}
 
-L'évolution de la fonction ClockGenerator dépend de la relation Config : 
+Le fonctionnement du générateur d'horloge dépend de la configuration :
 
 \subsubsection{Algorithme de la fonction ClockGenerator}
 
@@ -229,29 +229,29 @@ end
 
 \subsection{Introduction des interfaces}
 
-Dans cette étape, on tient compte des signaux logiques qui sont échangés entre le contrôleur I2C et les entités Système à uP et Esclave distant. Ces signaux sont regroupés en interfaces. Une interface est un ensemble de signaux logiques qui sont échangés entre deux entités. Le contrôleur I2C possède deux interfaces : l'interface Système à uP et l'interface Esclave distant.
+Cette étape regroupe en interfaces les signaux échangés entre le contrôleur I\textsuperscript{2}C, le système à uP et l'esclave distant. Le contrôleur possède ainsi une interface avec chacune de ces deux entités.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\linewidth]{Images/3_CONCEPTION/Solution fonctionnelle après intro des interfaces.pdf}
-    \caption{Interfaces du contrôleur I2C}
+    \caption{Interfaces du contrôleur I\textsuperscript{2}C}
     \label{fig:interfaces}
 \end{figure}
 
-L'utilisation du signal CLK de référence conduit à changer la nature des relations DataReq et CLK\_I2C. Les algorithmes de la fonction ClockGenerator et de la fonction EmissionReceptionI2C sont modifiés pour tenir compte de l'interface Système à uP. Le signal CLK\_I2C est remplacé par le signal SCL\_Interne.
+L'utilisation de CLK comme horloge de référence modifie la nature des relations DataReq et CLK\_I2C. Les algorithmes ClockGenerator et EmissionReceptionI2C sont adaptés à l'interface avec le système à uP. Le signal CLK\_I2C est remplacé par SCL\_Interne.
 \\
 
-La fonction Interface se décompose selon deux fonctions : Lecture et Ecriture. La fonction Lecture est utilisée pour lire les signaux logiques de l'interface Système à uP et de l'interface Esclave distant. La fonction Ecriture est utilisée pour écrire les signaux logiques de l'interface Système à uP et de l'interface Esclave distant.
+L'interface se décompose en deux fonctions : Lecture et Écriture. La première lit les signaux des interfaces avec le système à uP et l'esclave distant ; la seconde écrit les signaux destinés à ces interfaces.
 \\
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\linewidth]{Images/3_CONCEPTION/Décomposition fonction interface.pdf}
-    \caption{Fonctions Lecture et Ecriture du contrôleur I2C}
+    \caption{Fonctions Lecture et Écriture du contrôleur I\textsuperscript{2}C}
     \label{fig:fonctions_lecture_ecriture}
 \end{figure}
 
-Voici les algorithmes de la fonction Lecture et de la fonction Ecriture.
+Les algorithmes des fonctions Lecture et Écriture sont présentés ci-dessous.
 
 \subsubsection{Algorithme de la fonction Lecture Interfaces}
 
@@ -291,9 +291,9 @@ begin
 end
 \end{VHDLcode}
 
-\subsubsection{Algorithme de la fonction Ecriture Interfaces}
+\subsubsection{Algorithme de la fonction Écriture des interfaces}
 
-\begin{VHDLcode}[caption={Algorithme de la fonction Ecriture Interfaces}, label={lst:v}]
+\begin{VHDLcode}[caption={Algorithme de la fonction Écriture des interfaces}, label={lst:v}]
 action Write sur CLK avec
 (entrée var DBus : mot16,
  entrée var Addr : mot2,                 
@@ -325,5 +325,5 @@ begin
 end
 \end{VHDLcode}
 
-Dans la prochaine section nous implémenterons le contrôleur I2C en VHDL et nous synthétiserons le code pour obtenir un circuit logique.
+La section suivante présente l'implémentation du contrôleur en VHDL et la synthèse du code afin d'obtenir le circuit logique.
 \\

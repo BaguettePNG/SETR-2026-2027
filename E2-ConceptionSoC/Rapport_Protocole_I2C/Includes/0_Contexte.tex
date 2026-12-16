@@ -5,10 +5,10 @@ Ce rapport s'inscrit dans l'étude de cas E2 « Conception de SoC » du départe
 
 \section{Introduction}
 
-L'I2C est une liaison série synchrone à deux fils, SCL pour l'horloge et SDA pour les données, très répandue pour relier un processeur à des capteurs, des mémoires ou des convertisseurs. 
+I\textsuperscript{2}C est une liaison série synchrone à deux fils : SCL transporte l'horloge et SDA les données. Elle permet de relier un processeur à des capteurs, des mémoires ou des convertisseurs.
 \\
 
-Ce document présente la conception d'un contrôleur I2C fonctionnant en mode maître. Le circuit génère l'horloge SCL et les conditions START et STOP, émet l'adresse de l'esclave, puis envoie ou reçoit jusqu'à 8 octets avec gestion des acquittements. 
+Ce document présente la conception d'un contrôleur I\textsuperscript{2}C fonctionnant en mode maître. Le circuit génère l'horloge SCL et les conditions START et STOP, émet l'adresse de l'esclave, puis transmet ou reçoit jusqu'à huit octets en gérant les acquittements.
 La démarche suit le plan imposé par l'étude de cas, du besoin jusqu'au circuit :
 \\
 

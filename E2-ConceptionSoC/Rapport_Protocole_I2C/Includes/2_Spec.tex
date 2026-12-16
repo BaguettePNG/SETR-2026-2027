@@ -1,26 +1,17 @@
 \section{Spécifications}
 
-\subsection{Caractérisation de l'environement}
+\subsection{Caractérisation de l'environnement}
 
-L'environnement du circuit est constitué de deux entités :
+L'environnement du circuit comprend deux entités :
+\begin{itemize}
+    \item le système à uP, composé du processeur, du contrôleur mémoire et du contrôleur d'interruptions ;
+    \item un esclave I\textsuperscript{2}C distant, tel qu'un capteur ou une mémoire.
+\end{itemize}
+
+L'entité Système à uP configure le contrôleur, renseigne l'adresse de l'esclave et les données à envoyer, puis lance la transaction. Elle peut ensuite consulter l'état, lire les données reçues et traiter l'interruption. L'esclave distant répond lorsqu'il est adressé, acquitte les octets reçus ou transmet des données lors d'une lecture.
 \\
 
-L'ensemble « \textbf{Système à uP} » formé par le processeur, le contrôleur mémoire et le
-contrôleur d'interruptions ;
-\\
-
-Un \textbf{esclave I2C} distant (capteur, mémoire, etc.).
-\\
-
-L'entité Système à uP peut configurer le contrôleur, écrire l'adresse de l'esclave, écrire les
-données à envoyer, lancer une transaction, lire l'état, lire les données reçues et gérer
-l'interruption produite. L'entité Esclave distant répond à son adresse, acquitte les octets
-reçus, ou émet des octets lorsque le maître lit.
-\\
-
-Comportement de l'entité Système à uP (en considérant les cycles de fonctionnement
-comme instantanés) : depuis l'état Autre, le processeur évolue selon les événements
-suivants :
+Le diagramme suivant décrit le comportement de l'entité Système à uP. Les cycles de fonctionnement sont considérés comme instantanés ; depuis l'état « Autre », le processeur évolue selon les événements suivants :
 \\
 
 \begin{figure}[H]
@@ -31,7 +22,7 @@ suivants :
 
 \subsection{Entrées/sorties du composant}
 
-La caractérissation de l'environnement permet de définir les entrées/sorties du composant. La figure suivante représente ces relations. 
+La caractérisation de l'environnement permet de définir les entrées et sorties du composant, représentées ci-dessous.
 
 \begin{figure}[H]
     \centering
@@ -39,11 +30,11 @@ La caractérissation de l'environnement permet de définir les entrées/sorties 
     \caption{Entrées/sorties du composant}
 \end{figure}
 
-Le tableau ci-après décrit les caractéristiques des relations identifiées : 
+Le tableau ci-après décrit les relations identifiées :
 
 \begin{table}[htbp]
     \centering
-    \caption{Caractéristiques des relations d'entrées-sorties du contrôleur I2C}
+    \caption{Caractéristiques des relations d'entrées-sorties du contrôleur I\textsuperscript{2}C}
     \label{tab:relations_es_i2c}
     \small
     \setlength{\tabcolsep}{4pt}
@@ -68,18 +59,17 @@ Le tableau ci-après décrit les caractéristiques des relations identifiées :
     \item \textbf{DefNbBytes} : Integer
 \end{itemize}
 
-Voici le diagramme d'activités pour le protocole I2C, qui décrit le comportement du circuit à concevoir. Il est à noter que les activités sont décrites de manière abstraite, sans entrer dans les détails de l'implémentation. Le diagramme est basé sur les spécifications du protocole I2C et les exigences du système sur puce. Il montre comment le circuit interagit avec le processeur et l'esclave I2C, en gérant les transactions de lecture et d'écriture, ainsi que les interruptions générées à la fin des transactions.
+Le diagramme d'activités ci-dessous décrit le comportement attendu du circuit à un niveau abstrait. Il montre les échanges entre le processeur et l'esclave I\textsuperscript{2}C lors des transactions de lecture et d'écriture, ainsi que la génération des interruptions.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\linewidth]{Images/2_SPEC/Diagramme activités.pdf}
-    \caption{Diagramme d'activités du protocole I2C}
+    \caption{Diagramme d'activités du protocole I\textsuperscript{2}C}
 \end{figure}
 
 \subsection{Spécifications fonctionnelles}
 
-Comportement vis-à-vis de l'entité Système à uP. À chaque requête DataReq, le circuit
-répond :
+À chaque requête DataReq de l'entité Système à uP, le circuit répond de la manière suivante :
 
 \begin{itemize}
     \item Write : recopie de la donnée dans le registre visé ; une écriture dans le registre de
@@ -96,8 +86,7 @@ répond :
     \caption{Comportement vis-à-vis des sorties SCL et SDA}
 \end{figure}
 
-Diagramme d'activités. Les comportements précédents sont répartis en trois activités :
-EmissionReceptionI2C et GestionHorlogeI2C, qui sont exécutées en parallèle, et GestionInterruptionI2C, qui est exécutée après la fin de la transaction. L'activité EmissionReceptionI2C gère l'émission et la réception des octets sur le bus I2C, tandis que l'activité GestionHorlogeI2C génère les signaux d'horloge SCL et SDA. 
+Les comportements précédents sont répartis entre trois activités : EmissionReceptionI2C et GestionHorlogeI2C s'exécutent en parallèle, tandis que GestionInterruptionI2C intervient à la fin de la transaction. La première gère l'émission et la réception des octets sur le bus I\textsuperscript{2}C ; la seconde génère l'horloge SCL.
 \\
 
 \begin{figure}[H]
@@ -120,11 +109,11 @@ EmissionReceptionI2C et GestionHorlogeI2C, qui sont exécutées en parallèle, e
 %% ------------------------------------------------------------
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 
-Le contrôleur I2C est piloté par le processeur à travers quatre registres de 16~bits, accessibles à des adresses paires (offsets \texttt{0x00} à \texttt{0x06}). Le tableau~\ref{tab:memmap_i2c} en donne la cartographie et les figures suivantes détaillent le contenu de chaque registre.
+Le processeur pilote le contrôleur I\textsuperscript{2}C au moyen de quatre registres de 16~bits, accessibles à des adresses paires (offsets \texttt{0x00} à \texttt{0x06}). Le tableau~\ref{tab:memmap_i2c} présente leur cartographie ; les tableaux suivants détaillent leur contenu.
 
 \begin{table}[H]
 \centering
-\caption{Cartographie des registres du contrôleur I2C}
+\caption{Cartographie des registres du contrôleur I\textsuperscript{2}C}
 \label{tab:memmap_i2c}
 \small
 \begin{tabularx}{\textwidth}{|C{1.6cm}|C{2.2cm}|C{1.8cm}|C{1.8cm}|X|}
@@ -170,7 +159,7 @@ Ce registre regroupe la configuration du contrôleur. Il correspond à la relati
 \end{tabular}
 \end{table}
 
-\paragraph{Bits 15:9 -- ADDR[6:0]} Ces bits contiennent l'adresse 7~bits de l'esclave I2C ciblé.
+\paragraph{Bits 15:9 -- ADDR[6:0]} Ces bits contiennent l'adresse 7~bits de l'esclave I\textsuperscript{2}C ciblé.
 
 \paragraph{Bits 6:5 -- Speed[1:0]} Ces bits définissent la vitesse du bus. Ils ne sont pas synchronisés.
 
@@ -180,14 +169,14 @@ Ce registre regroupe la configuration du contrôleur. Il correspond à la relati
 \begin{tabularx}{0.8\textwidth}{|C{2cm}|X|}
 \hline
 \textbf{Valeur} & \textbf{Description} \\ \hline
-\texttt{0x0} & Standard Mode : 100~kHz \\ \hline
-\texttt{0x1} & Fast Mode : 400~kHz \\ \hline
-\texttt{0x2} & Fast Mode Plus : 1~MHz \\ \hline
-\texttt{0x3} & High Speed Mode : 3,4~MHz \\ \hline
+\texttt{0x0} & Mode standard : 100~kHz \\ \hline
+\texttt{0x1} & Mode rapide : 400~kHz \\ \hline
+\texttt{0x2} & Mode rapide Plus : 1~MHz \\ \hline
+\texttt{0x3} & Mode haute vitesse : 3,4~MHz \\ \hline
 \end{tabularx}
 \end{table}
 
-\paragraph{Bits 4:3 -- NbBytes[1:0]} Ces bits définissent le nombre d'octets à envoyer.
+\paragraph{Bits 4:3 -- NbBytes[1:0]} Ces bits définissent le nombre d'octets à transmettre ou à recevoir.
 
 \begin{table}[H]
 \centering
@@ -217,7 +206,7 @@ Ce registre regroupe la configuration du contrôleur. Il correspond à la relati
 \end{tabularx}
 \end{table}
 
-\paragraph{Bit 0 -- Enable} Ce bit permet d'activer ou de désactiver le périphérique I2C.
+\paragraph{Bit 0 -- Enable} Ce bit permet d'activer ou de désactiver le périphérique I\textsuperscript{2}C.
 
 \begin{table}[H]
 \centering
@@ -268,10 +257,10 @@ Ce registre reflète l'état des transactions. Il correspond à la relation de s
 \begin{tabularx}{\textwidth}{|C{1.4cm}|C{3cm}|X|X|}
 \hline
 \textbf{Bit} & \textbf{Nom} & \textbf{Description} & \textbf{Valeurs} \\ \hline
-3 & EmissionOK & Indique que l'écriture dans l'esclave I2C a été réalisée. & 0 : écriture non réalisée \newline 1 : écriture réalisée \\ \hline
-2 & ReceptionOK & Indique que la lecture dans l'esclave I2C a été réalisée. & 0 : lecture non réalisée \newline 1 : lecture réalisée \\ \hline
-1 & EmissionError & Indique que l'écriture dans l'esclave I2C n'a pas pu être réalisée. & 0 : absence d'erreur \newline 1 : présence d'erreur \\ \hline
-0 & ReceptionError & Indique que la lecture dans l'esclave I2C n'a pas pu être réalisée. & 0 : absence d'erreur \newline 1 : présence d'erreur \\ \hline
+3 & EmissionOK & Indique que l'écriture dans l'esclave I\textsuperscript{2}C a été réalisée. & 0 : écriture non réalisée \newline 1 : écriture réalisée \\ \hline
+2 & ReceptionOK & Indique que la lecture dans l'esclave I\textsuperscript{2}C a été réalisée. & 0 : lecture non réalisée \newline 1 : lecture réalisée \\ \hline
+1 & EmissionError & Indique que l'écriture dans l'esclave I\textsuperscript{2}C n'a pas pu être réalisée. & 0 : absence d'erreur \newline 1 : présence d'erreur \\ \hline
+0 & ReceptionError & Indique que la lecture dans l'esclave I\textsuperscript{2}C n'a pas pu être réalisée. & 0 : absence d'erreur \newline 1 : présence d'erreur \\ \hline
 \end{tabularx}
 \end{table}
 
@@ -323,12 +312,12 @@ Ce registre contient la donnée à écrire dans l'esclave. Il correspond à la r
 \end{tabular}
 \end{table}
 
-\subsection{Ecriture des procédures de base}
+\subsection{Écriture des procédures de base}
 
-Cette section définit les procédures de base pour l'utilisation du contrôleur I2C. Ces primitives regroupent :
+Cette section définit les procédures de base pour l'utilisation du contrôleur I\textsuperscript{2}C. Ces primitives regroupent :
 \\
 
-\begin{Ccode}[caption={Déclaration du type I2C}, label={lst:c}]
+\begin{Ccode}[caption={Déclaration du type I\textsuperscript{2}C}, label={lst:c}]
 typedef short REG;
 
 typedef struct _S_I2C {
@@ -414,23 +403,21 @@ unsigned int I2C_WriteData(PS_I2C i2c, uint8_t data)
 }
 \end{Ccode}
 
-\subsubsection{Spécification opératoires}
+\subsubsection{Spécifications opératoires}
 
-Les spéciications opératoires sont décrites dans le tableau~\ref{tab:spec_op}.
+Les spécifications opératoires sont présentées dans le tableau~\ref{tab:spec_op}.
 
 
 \subsubsection{Spécifications technologiques}
 
-Le circuit sera mise en œuvre au sein d’un FPGA Xilinx Zynq 7000.
+Le circuit sera mis en œuvre dans un FPGA Xilinx Zynq-7000.
 \\
 
-Les signaux logiques à considérer sont ceux définis par le bus du processeur. Le bus est synchrone à
-l’horloge Clk. Tous les transferts en lecture et écriture peuvent se faire en 1 cycle horloge. Dans le cas d’un composant plus lent, le signal nWAIT permet l’insertion de cycles d’attente.
+Les signaux logiques à considérer sont ceux définis par le bus du processeur, synchronisé sur l'horloge CLK. Chaque transfert en lecture ou en écriture s'effectue en un cycle. Pour un composant plus lent, le signal nWAIT permet d'insérer des cycles d'attente.
 \\
 
 Des contraintes électriques pourraient se rapporter aux signaux manipulés.
 \\
 
-Des contraintes temporelles pourraient se rapporter à l’évolution des signaux (notamment vis-à-vis du
-processeur).
+Des contraintes temporelles pourraient se rapporter à l’évolution des signaux (notamment vis-à-vis du processeur).
 \\

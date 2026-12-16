@@ -1,12 +1,8 @@
-\section{Cadhier des charges}
+\section{Cahier des charges}
 
 \subsection{Objectif du circuit}
 
-Le contrôleur I2C a pour rôle d'assurer le couplage du processeur avec son
-environnement extérieur via une liaison série de type I2C (signaux SCL et SDA). Il
-fonctionne en mode maître : il génère l'horloge SCL, les conditions START et STOP, émet
-l'adresse de l'esclave, puis émet ou reçoit une suite d'octets selon la configuration
-programmée par le processeur.
+Le contrôleur I\textsuperscript{2}C relie le processeur à son environnement par une liaison série utilisant les signaux SCL et SDA. En mode maître, il génère l'horloge SCL ainsi que les conditions START et STOP, transmet l'adresse de l'esclave et envoie ou reçoit les octets définis par la configuration du processeur.
 \\
 
 \subsection{Fonctionnalités attendues}
@@ -15,26 +11,24 @@ Les fonctions de service du circuit sont :
 \\
 
 \begin{itemize}
-    \item Le circuit peut être configuré par le processeur, la configuration porte sur :
+    \item Le processeur peut configurer :
     \begin{enumerate}
         \item la vitesse de transmission : 100 kbit/s (mode standard) ou 400 kbit/s (mode rapide),
         \item la génération d'une interruption en fin de transaction (avec ou sans),
         \item le sens du transfert : écriture (maître vers esclave) ou lecture (esclave vers maître),
         \item le nombre d'octets de données à transmettre ou à recevoir (de 1 à 8),
-        \item l'adresse de l'esclave visé (7 bits).
+        \item l'adresse de l'esclave ciblé (7 bits).
     \end{enumerate}
-    \item Le circuit peut émettre une trame I2C : START, adresse + bit R/W, octets de données avec acquittement, STOP.
-    \item Le circuit peut recevoir une suite d'octets en provenance de l'esclave, acquitter chaque octet (ACK) et refuser le dernier (NACK) avant le STOP.
+    \item Le circuit peut émettre une trame I\textsuperscript{2}C composée d'une condition START, de l'adresse et du bit R/W, des octets de données avec leurs acquittements, puis d'une condition STOP.
+    \item Le circuit peut recevoir une suite d'octets de l'esclave et les acquitter, à l'exception du dernier, qui est suivi d'un NACK avant la condition STOP.
     \item Le circuit détecte l'absence d'acquittement de l'esclave (NACK) et le signale dans le registre de statut.
-    \item Le circuit supporte l'étirement d'horloge (clock stretching) imposé par un esclave.
-    \item Le circuit peut générer une interruption à l'issue d'une transaction, selon la configuration faite.
+    \item Le circuit prend en charge l'étirement d'horloge (clock stretching) imposé par un esclave.
+    \item Le circuit peut générer une interruption à la fin d'une transaction, selon la configuration choisie.
 \end{itemize}
 
 \subsection{Utilisation du circuit}
 
-Le circuit est utilisé au sein du système sur puce de l'étude de cas,
-connecté au bus 16 bits du processeur. Le schéma de câblage du circuit à concevoir est le
-suivant :
+Le circuit s'intègre au système sur puce de l'étude de cas et se connecte au bus 16 bits du processeur. Son architecture et son câblage sont présentés ci-dessous.
 \\
 
 \begin{figure}[H]
@@ -43,17 +37,13 @@ suivant :
     \caption{Architecture du système sur puce considéré}
 \end{figure}
 
-Le schéma de câblage du circuit à concevoir est le suivant :
-\\
-
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\linewidth]{Images/1_CDC/Schema_cablage.pdf}
-    \caption{Schéma de câblage du circuit I2C}
+    \caption{Schéma de câblage du circuit I\textsuperscript{2}C}
 \end{figure}
 
-Les signaux logiques d'entrée-sortie du composant sont résumés dans le tableau suivant
-(sens indiqué du point de vue du contrôleur I2C).
+Le tableau suivant récapitule les signaux d'entrée et de sortie du composant. Le sens est indiqué du point de vue du contrôleur I\textsuperscript{2}C.
 \\
 
 \begin{table}[H]
@@ -70,7 +60,7 @@ Les signaux logiques d'entrée-sortie du composant sont résumés dans le tablea
         \hline
         RnW & entrée & Read not Write, sélection lecture ou écriture \\
         \hline
-        nWAIT & entrée & Insertion de cycles d'attente (non utilisé dans le cas du contrôleur I2C : tous les transferts se font en 1 cycle) \\
+        nWAIT & entrée & Insertion de cycles d'attente (non utilisé ici : chaque transfert s'effectue en un cycle) \\
         \hline
         nRST & entrée & not Reset, signal d'initialisation du circuit \\
         \hline
@@ -78,25 +68,21 @@ Les signaux logiques d'entrée-sortie du composant sont résumés dans le tablea
         \hline
         nBE0--nBE1 & entrée & Byte Enable, ordre des octets sur le bus de données \\
         \hline
-        nCS\_I2C & entrée & Chip Select, sélection du contrôleur I2C (produit par le contrôleur mémoire et E/S) \\
+        nCS\_I2C & entrée & Chip Select, sélection du contrôleur I\textsuperscript{2}C (produit par le contrôleur mémoire et E/S) \\
         \hline
         nIT\_I2C & sortie & Interrupt, signal d'interruption vers le processeur \\
         \hline
-        SCL & sortie & Horloge de la liaison I2C \\
+        SCL & sortie & Horloge de la liaison I\textsuperscript{2}C \\
         \hline
-        SDA & bidirectionnel & Données de la liaison I2C \\
+        SDA & bidirectionnel & Données de la liaison I\textsuperscript{2}C \\
         \hline
     \end{tabularx}
-    \caption{Signaux logiques d'entrée-sortie du contrôleur I2C}
+    \caption{Signaux logiques d'entrée-sortie du contrôleur I\textsuperscript{2}C}
 \end{table}
 
 \subsection{Chronogrammes caractéristiques}
 
-Cycles d'échange avec le processeur. Les cycles de lecture et d'écriture sont ceux du
-bus : synchrone sur CLK, transfert en 1 cycle,
-nAS et nBE0-nBE1 actifs pendant le cycle, RnW à 1 pour une lecture et à 0 pour une
-écriture. Les écritures concernent la configuration, l'adresse esclave et les données à
-émettre ; les lectures concernent le statut et les données reçues.
+Les échanges avec le processeur suivent les cycles du bus : ils sont synchronisés sur CLK et s'effectuent en un cycle. Les signaux nAS et nBE0-nBE1 sont actifs pendant le cycle. RnW vaut 1 pour une lecture et 0 pour une écriture. Les écritures concernent la configuration, l'adresse de l'esclave et les données à transmettre ; les lectures portent sur le statut et les données reçues.
 \\
 
 \begin{figure}[H]
@@ -105,7 +91,7 @@ nAS et nBE0-nBE1 actifs pendant le cycle, RnW à 1 pour une lecture et à 0 pour
     \caption{Chronogramme des cycles d'échange}
 \end{figure}
 
-Les cycles d'écriture permettent soit de configurer les registres du contrôleur I2C, soit d'envoyer des données à transmettre sur la ligne série.
+Les cycles d'écriture permettent soit de configurer les registres du contrôleur I\textsuperscript{2}C, soit d'envoyer des données à transmettre sur la ligne série.
 \\
 
 Les cycles de lecture servent soit à consulter les registres d'état du contrôleur, soit à récupérer les données reçues via la liaison série.
@@ -117,19 +103,16 @@ La figure suivante illustre le format des trames de données émises et reçues 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\linewidth]{Images/1_CDC/Trame_I2C_W.png}
-    \caption{Chronogramme des trames I2C - Ecriture}
+    \caption{Chronogramme d'une trame I\textsuperscript{2}C en écriture}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\linewidth]{Images/1_CDC/Trame_I2C_R.png}
-    \caption{Chronogramme des trames I2C - Lecture}
+    \caption{Chronogramme d'une trame I\textsuperscript{2}C en lecture}
 \end{figure}
 
 \subsection{Contraintes}
 
-Les contraintes considérées sont celles du projet. Le composant est développé en VHDL
-dans l'environnement HDL Designer de Mentor Graphics (saisie, simulation sous
-ModelSim, synthèse). Le circuit doit pouvoir être connecté sur le bus imposé, sans
-modification de ce dernier, et être réutilisable comme IP.
+Les contraintes considérées sont celles du projet. Le composant est développé en VHDL dans l'environnement HDL Designer de Mentor Graphics (saisie, simulation sous ModelSim, synthèse). Le circuit doit pouvoir être connecté sur le bus imposé, sans modification de ce dernier, et être réutilisable comme IP.
 \\

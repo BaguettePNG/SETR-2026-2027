@@ -1,11 +1,11 @@
-\section{VHDL}
+\section{Simulation des blocs VHDL}
 
-\subsection{Bloc Interface Processeur}
+\subsection{Interface processeur}
 
-Dans cette section, on décrit la solution pour le bloc Interface Processeur. Le bloc Interface Processeur est responsable de la communication entre le contrôleur I2C et le processeur. Il gère les signaux d'adresse, de lecture/écriture, de sélection de périphérique et de bus de données.
+Le bloc Interface Processeur assure la communication entre le contrôleur I\textsuperscript{2}C et le processeur. Il gère les signaux d'adresse, de lecture et d'écriture, la sélection du périphérique ainsi que le bus de données.
 \\
 
-Comme montré dans la figure \ref{fig:interfaces}, le bloc Interface Processeur est composé de deux fonctions principales : la fonction Lecture et la fonction Ecriture. La fonction Lecture est utilisée pour lire les signaux logiques de l'interface Système à uP, tandis que la fonction Ecriture est utilisée pour écrire les signaux logiques de l'interface Système à uP.
+Comme le montre la figure~\ref{fig:interfaces}, ce bloc comprend deux fonctions principales : Lecture et Écriture. Elles assurent respectivement la lecture et l'écriture des signaux de l'interface avec le système à uP.
 \\
 
 \begin{figure}[H]
@@ -15,30 +15,30 @@ Comme montré dans la figure \ref{fig:interfaces}, le bloc Interface Processeur 
     \label{fig:interfaces}
 \end{figure}
 
-Dans le chronogramme de simulation ci-dessus nous observons 5 phases importantes :
+Le chronogramme ci-dessus présente cinq phases :
 \begin{itemize}
-    \item Phase 1 : Addresse de configuration chosie et DBUS en envoie les valeurs dans le registre
-    \item Phase 2 : Ecriture dans le registre de Status une valeurs
-    \item Phase 3 : Lecture du regsitre configuration
-    \item Phase 4 : Lecture du registre DataToRead 
-    \item Phase 5 : Ecriture du registre DataToWrite
+    \item sélection de l'adresse de configuration et écriture de sa valeur sur DBus ;
+    \item écriture d'une valeur dans le registre Status ;
+    \item lecture du registre Config ;
+    \item lecture du registre DataToRead ;
+    \item écriture dans le registre DataToWrite.
 \end{itemize}
 
-Nous validons donc le bon fonctionnement de l'interface processeur en montrant que les définiton de règle Read/Write sont respectées et que les signaux sont correctement transmis entre le processeur et le contrôleur I2C.
+Ces phases vérifient le respect des règles de lecture et d'écriture ainsi que la transmission correcte des signaux entre le processeur et le contrôleur I\textsuperscript{2}C.
 \\
 
-\subsection{Bloc Gestion Horloge}
+\subsection{Bloc de gestion de l'horloge}
 
-Le bloc Gestion Horloge est responsable de la génération et de la gestion des signaux d'horloge pour le contrôleur I2C. Il permet de configurer la vitesse du bus I2C en fonction des besoins du système et assure la synchronisation des transactions sur le bus.
+Le bloc Gestion Horloge génère l'horloge du contrôleur et règle la vitesse du bus I\textsuperscript{2}C selon la configuration du système. Il synchronise également les transactions.
 \\
 
-Pour cela nous varions les valeurs du registres configuration pour observer un changement dans la fréquence du signal SCL. Nous avons donc testé les vitesses de bus suivantes : 100 kHz, 400 kHz, 1 MHz et 3.4Mhz.
+Nous modifions le registre de configuration et observons la fréquence du signal SCL. Les simulations couvrent les vitesses suivantes : 100 kHz, 400 kHz, 1 MHz et 3,4 MHz.
 \\
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_GestionHorloge_1.pdf}
-    \caption{Simulation global du Bloc Gestion Horloge}
+    \caption{Simulation du bloc de gestion de l'horloge}
     \label{fig:interfaces}
 \end{figure}
 
@@ -46,90 +46,90 @@ Pour cela nous varions les valeurs du registres configuration pour observer un c
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_GestionHorloge_2.pdf}
-    \caption{Visualisation de la variation de la fréquence 100kHz et 1Mhz}
+    \caption{Variation des fréquences entre 100 kHz et 1 MHz}
     \label{fig:interfaces}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_GestionHorloge_3.pdf}
-    \caption{Visualisation de la variation de la fréquence 400kHz et 3.4Mhz}
+    \caption{Variation des fréquences entre 400 kHz et 3,4 MHz}
     \label{fig:interfaces}
 \end{figure}
 
-Dans les chronogrammes de simulation ci-dessus, nous observons que le signal SCL varie en fonction des valeurs du registre configuration. Cela confirme que le bloc Gestion Horloge fonctionne correctement et permet de configurer la vitesse du bus I2C selon les besoins du système.
+Les chronogrammes montrent que le signal SCL varie selon la valeur du registre de configuration. Le bloc permet ainsi de sélectionner la vitesse du bus I\textsuperscript{2}C.
 \\
 
-\subsection{Bloc Emission Reception}
+\subsection{Bloc d'émission-réception}
 
-Dans cette section nous avons testé le bloc Emission Reception. Ce bloc est responsable de la gestion des transactions d'émission et de réception sur le bus I2C. Il gère les signaux de données, les signaux de contrôle et les interruptions liées aux transactions.
+Le bloc Émission-Réception gère les transferts de données, les signaux de contrôle et les interruptions associées aux transactions sur le bus I\textsuperscript{2}C.
 \\
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_EmissionReception.pdf}
-    \caption{Simulation global du Bloc Emission Reception}
+    \caption{Simulation du bloc Émission-Réception}
     \label{fig:interfaces}
 \end{figure}
 
-\subsubsection{Test 1 : Ecriture sur 1 Octet}
+\subsubsection{Test 1 : Écriture d'un octet}
 
-Le premier test consiste à vérifier le bon fonctionnement de l'écriture d'un octet sur le bus I2C. Nous avons configuré le registre de configuration pour effectuer une transaction d'écriture sur un périphérique esclave avec une adresse connue et le nombre d'octet à transmettre de 1. Le chronogramme de simulation montre que l'octet est correctement transmis et que l'esclave répond par un ACK, confirmant la réussite de la transaction.
+Le premier test vérifie l'écriture d'un octet sur le bus I\textsuperscript{2}C. Le registre de configuration indique l'adresse de l'esclave et une longueur d'un octet. Le chronogramme montre la transmission de l'octet et l'acquittement (ACK) de l'esclave.
 \\
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_1.pdf}
-    \caption{Simulation du Test 1 : Ecriture sur 1 Octet}
+    \caption{Test 1 : écriture d'un octet}
     \label{fig:interfaces}
 \end{figure}
 
-Nous observons que le signal de contrôle indique une transaction d'écriture réussie et que le signal d'interruption est activé pour informer le processeur de la fin de la transaction. 
+Le statut indique la réussite de l'écriture et le signal d'interruption informe le processeur de la fin de la transaction.
 \\
 
-\subsubsection{Test 2 : Ecriture sur 3 Octet}
+\subsubsection{Test 2 : Écriture de trois octets}
 
-Pour un test plus pousser nous effectuons le même test de 1 octet sur 3 octets.
+Le deuxième test reprend le scénario précédent avec trois octets.
 \\
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_2.pdf}
-    \caption{Simulation du Test 2 : Ecriture sur 3 Octets}
+    \caption{Test 2 : écriture de trois octets}
     \label{fig:interfaces}
 \end{figure}
 
-Nous validons donc le bon fonctionnement de l'écriture sur 3 octets en observant que les trois octets sont correctement transmis et que l'esclave répond par un ACK pour chaque octet, confirmant la réussite de la transaction.
+Le chronogramme montre la transmission des trois octets et l'acquittement (ACK) de chacun par l'esclave.
 
-\subsubsection{Test 3 : Lecture de 1 Octet}
+\subsubsection{Test 3 : Lecture d'un octet}
 
-Pour ce test nous effectuons une lecture d'un octet sur le bus I2C. Nous avons configuré le registre de configuration pour effectuer une transaction de lecture sur un périphérique esclave avec une adresse connue et le nombre d'octet à recevoir de 1. Le chronogramme de simulation montre que l'octet est correctement reçu et que l'esclave répond par un ACK, confirmant la réussite de la transaction.
+Ce test vérifie la lecture d'un octet sur le bus I\textsuperscript{2}C. Le registre de configuration précise l'adresse de l'esclave et la longueur du transfert. Le chronogramme montre la réception de l'octet et son acquittement par le maître.
 \\
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_3.pdf}
-    \caption{Simulation du Test 3 : Lecture de 1 Octet}
+    \caption{Test 3 : lecture d'un octet}
     \label{fig:interfaces}
 \end{figure}
 
-\subsubsection{Test 4 : Lecture de 4 octets}
+\subsubsection{Test 4 : Lecture de quatre octets}
 
-Ce test effectue la même opération que le test 3 mais sur 4 octets. Nous avons configuré le registre de configuration pour effectuer une transaction de lecture sur un périphérique esclave avec une adresse connue et le nombre d'octet à recevoir de 4. Le chronogramme de simulation montre que les quatre octets sont correctement reçus et que l'esclave répond par un ACK pour chaque octet, confirmant la réussite de la transaction.
+Ce test reprend la lecture précédente avec quatre octets. Le chronogramme montre la réception des quatre octets et les acquittements envoyés par le maître.
 \\
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_4.pdf}
-    \caption{Simulation du Test 4 : Lecture de 4 Octets}
+    \caption{Test 4 : lecture de quatre octets}
     \label{fig:interfaces}
 \end{figure}
 
-Nous validons donc le bon fonctionnement de la lecture en observant que les chronogrammes du test 3 et 4.
+La comparaison des chronogrammes des tests 3 et 4 vérifie la lecture de transferts d'une longueur différente.
 
 \subsubsection{Test 5 : Adresse inconnue}
 
-Autre test visant à vérfier le bon fonctionnement du bloc Emission Reception. Nous effectuons une transaction d'écriture sur un périphérique esclave avec une adresse inconnue. Le chronogramme de simulation montre que l'esclave ne répond pas par un ACK, confirmant l'échec de la transaction.
+Ce test vérifie la détection d'une adresse inconnue. L'esclave ne renvoie pas d'ACK (NACK) ; le contrôleur signale l'échec de la transaction.
 \\
 
 \begin{figure}[H]
@@ -139,9 +139,9 @@ Autre test visant à vérfier le bon fonctionnement du bloc Emission Reception. 
     \label{fig:interfaces}
 \end{figure}
 
-\subsubsection{Test 6 : NAK sur esclave}
+\subsubsection{Test 6 : Réponse NACK de l'esclave}
 
-Enfin un dernier test consiste à vérifier le bon fonctionnement du bloc Emission Reception en effectuant une transaction d'écriture sur un périphérique esclave qui répond par un NAK. Le chronogramme de simulation montre que l'esclave ne répond pas par un ACK, confirmant l'échec de la transaction.
+Enfin, une transaction d'écriture est réalisée avec un esclave qui répond par un refus d'acquittement (NACK). Le contrôleur signale alors l'échec de la transaction.
 \\
 
 \begin{figure}[H]
@@ -158,7 +158,7 @@ Le bloc global réunit l'interface processeur, la gestion de l'horloge et le mod
 
 \subsubsection{Test 1 : Transactions d'écriture}
 
-La première simulation vérifie l'envoi d'un octet. La seconde étend le scénario à trois octets consécutifs. Les données sont transmises sur le bus dans les deux cas. 
+Les deux premières simulations vérifient l'envoi d'un octet, puis de trois octets consécutifs.
 
 \begin{figure}[H]
     \centering
@@ -174,11 +174,11 @@ La première simulation vérifie l'envoi d'un octet. La seconde étend le scéna
     \label{fig:global-ecriture-trois-octets}
 \end{figure}
 
-Nous validons donc le bon fonctionnement des transactions d'écriture en observant que les octets sont correctement transmis et que l'esclave répond par un ACK pour chaque octet, confirmant la réussite de la transaction.
+Les chronogrammes montrent la transmission des octets et l'acquittement (ACK) de chacun par l'esclave.
 
 \subsubsection{Test 2 : Transaction de lecture}
 
-Cette simulation vérifie la réception d'un octet et son transfert vers l'interface processeur. 
+Cette simulation vérifie la réception d'un octet et son transfert vers l'interface processeur.
 
 \begin{figure}[H]
     \centering
@@ -187,11 +187,11 @@ Cette simulation vérifie la réception d'un octet et son transfert vers l'inter
     \label{fig:global-lecture-un-octet}
 \end{figure}
 
-Nous validons donc le bon fonctionnement des transactions de lecture en observant que l'octet est correctement reçu et transféré vers l'interface processeur.
+Le chronogramme montre la réception de l'octet et son transfert vers l'interface processeur.
 
 \subsubsection{Test 3 : Gestion des vitesses du bus}
 
-La configuration du contrôleur est modifiée au cours de la simulation pour sélectionner cinq vitesses. Le chronogramme montre l'adaptation de la période de SCL à chaque réglage. Le contrôleur envoie le même octet à chaque vitesse pour vérifier que la transmission est correcte.
+La configuration du contrôleur sélectionne successivement cinq vitesses. Le chronogramme montre l'adaptation de la période de SCL ; le même octet est envoyé à chaque vitesse.
 
 \begin{figure}[H]
     \centering
@@ -200,5 +200,5 @@ La configuration du contrôleur est modifiée au cours de la simulation pour sé
     \label{fig:global-cinq-vitesses}
 \end{figure}
 
-Nous validons donc le bon fonctionnement de la gestion des vitesses du bus en observant l'adaptation de la période de SCL à chaque réglage.
+La période de SCL varie selon le réglage de vitesse sélectionné.
 
