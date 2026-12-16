@@ -1,4 +1,4 @@
-\section{VHDL et synthèse}
+\section{VHDL}
 
 \subsection{Bloc Interface Processeur}
 
@@ -72,31 +72,133 @@ Dans cette section nous avons testé le bloc Emission Reception. Ce bloc est res
     \label{fig:interfaces}
 \end{figure}
 
-\subsubsection{Test 1 : Test des transactions d'écriture}
+\subsubsection{Test 1 : Ecriture sur 1 Octet}
 
-\subsubsection{Test 2 : Test des transactions d'écriture}
+Le premier test consiste à vérifier le bon fonctionnement de l'écriture d'un octet sur le bus I2C. Nous avons configuré le registre de configuration pour effectuer une transaction d'écriture sur un périphérique esclave avec une adresse connue et le nombre d'octet à transmettre de 1. Le chronogramme de simulation montre que l'octet est correctement transmis et que l'esclave répond par un ACK, confirmant la réussite de la transaction.
+\\
 
-\subsubsection{Test 3 : Test des transactions d'écriture}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_1.pdf}
+    \caption{Simulation du Test 1 : Ecriture sur 1 Octet}
+    \label{fig:interfaces}
+\end{figure}
 
-\subsubsection{Test 4 : Test des transactions d'écriture}
+Nous observons que le signal de contrôle indique une transaction d'écriture réussie et que le signal d'interruption est activé pour informer le processeur de la fin de la transaction. 
+\\
 
-\subsubsection{Test 5 : Test des transactions d'écriture}
+\subsubsection{Test 2 : Ecriture sur 3 Octet}
+
+Pour un test plus pousser nous effectuons le même test de 1 octet sur 3 octets.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_2.pdf}
+    \caption{Simulation du Test 2 : Ecriture sur 3 Octets}
+    \label{fig:interfaces}
+\end{figure}
+
+Nous validons donc le bon fonctionnement de l'écriture sur 3 octets en observant que les trois octets sont correctement transmis et que l'esclave répond par un ACK pour chaque octet, confirmant la réussite de la transaction.
+
+\subsubsection{Test 3 : Lecture de 1 Octet}
+
+Pour ce test nous effectuons une lecture d'un octet sur le bus I2C. Nous avons configuré le registre de configuration pour effectuer une transaction de lecture sur un périphérique esclave avec une adresse connue et le nombre d'octet à recevoir de 1. Le chronogramme de simulation montre que l'octet est correctement reçu et que l'esclave répond par un ACK, confirmant la réussite de la transaction.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_3.pdf}
+    \caption{Simulation du Test 3 : Lecture de 1 Octet}
+    \label{fig:interfaces}
+\end{figure}
+
+\subsubsection{Test 4 : Lecture de 4 octets}
+
+Ce test effectue la même opération que le test 3 mais sur 4 octets. Nous avons configuré le registre de configuration pour effectuer une transaction de lecture sur un périphérique esclave avec une adresse connue et le nombre d'octet à recevoir de 4. Le chronogramme de simulation montre que les quatre octets sont correctement reçus et que l'esclave répond par un ACK pour chaque octet, confirmant la réussite de la transaction.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_4.pdf}
+    \caption{Simulation du Test 4 : Lecture de 4 Octets}
+    \label{fig:interfaces}
+\end{figure}
+
+Nous validons donc le bon fonctionnement de la lecture en observant que les chronogrammes du test 3 et 4.
+
+\subsubsection{Test 5 : Adresse inconnue}
+
+Autre test visant à vérfier le bon fonctionnement du bloc Emission Reception. Nous effectuons une transaction d'écriture sur un périphérique esclave avec une adresse inconnue. Le chronogramme de simulation montre que l'esclave ne répond pas par un ACK, confirmant l'échec de la transaction.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_5.pdf}
+    \caption{Simulation du Test 5 : Adresse inconnue}
+    \label{fig:interfaces}
+\end{figure}
+
+\subsubsection{Test 6 : NAK sur esclave}
+
+Enfin un dernier test consiste à vérifier le bon fonctionnement du bloc Emission Reception en effectuant une transaction d'écriture sur un périphérique esclave qui répond par un NAK. Le chronogramme de simulation montre que l'esclave ne répond pas par un ACK, confirmant l'échec de la transaction.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_ER_6.pdf}
+    \caption{Simulation du Test 6 : NAK sur esclave}
+    \label{fig:interfaces}
+\end{figure}
 
 
+\subsection{Bloc global}
 
-\subsection{Bloc Global}
+Le bloc global réunit l'interface processeur, la gestion de l'horloge et le module d'émission-réception. Les simulations suivantes vérifient leur fonctionnement conjoint lors des transactions I\textsuperscript{2}C.
 
-\subsubsection{Test 1 : Test des transactions d'écriture}
+\subsubsection{Test 1 : Transactions d'écriture}
 
-\subsubsection{Test 2 : Test des transactions de lecture}
+La première simulation vérifie l'envoi d'un octet. La seconde étend le scénario à trois octets consécutifs. Les données sont transmises sur le bus dans les deux cas. 
 
-\subsubsection{Test 3 : Test de la gestion des vitesses de bus}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_Ecriture1octet.pdf}
+    \caption{Simulation d'une transaction d'écriture d'un octet}
+    \label{fig:global-ecriture-un-octet}
+\end{figure}
 
-\subsubsection{Test 4 : Test de la gestion des erreurs}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_Ecriture3octets.pdf}
+    \caption{Simulation d'une transaction d'écriture de trois octets}
+    \label{fig:global-ecriture-trois-octets}
+\end{figure}
 
-\subsubsection{Test 5 : Test de la génération des interruptions}
+Nous validons donc le bon fonctionnement des transactions d'écriture en observant que les octets sont correctement transmis et que l'esclave répond par un ACK pour chaque octet, confirmant la réussite de la transaction.
 
-\subsubsection{Test 6 : Test de la gestion du nombre d'octets à transmettre ou à recevoir}
+\subsubsection{Test 2 : Transaction de lecture}
 
+Cette simulation vérifie la réception d'un octet et son transfert vers l'interface processeur. 
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_Lecture1o.pdf}
+    \caption{Simulation d'une transaction de lecture d'un octet}
+    \label{fig:global-lecture-un-octet}
+\end{figure}
+
+Nous validons donc le bon fonctionnement des transactions de lecture en observant que l'octet est correctement reçu et transféré vers l'interface processeur.
+
+\subsubsection{Test 3 : Gestion des vitesses du bus}
+
+La configuration du contrôleur est modifiée au cours de la simulation pour sélectionner cinq vitesses. Le chronogramme montre l'adaptation de la période de SCL à chaque réglage. Le contrôleur envoie le même octet à chaque vitesse pour vérifier que la transmission est correcte.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_1o5vitesses.pdf}
+    \caption{Écriture d'un octet à cinq vitesses de bus}
+    \label{fig:global-cinq-vitesses}
+\end{figure}
+
+Nous validons donc le bon fonctionnement de la gestion des vitesses du bus en observant l'adaptation de la période de SCL à chaque réglage.
 
