@@ -1,1 +1,102 @@
 \section{VHDL et synthèse}
+
+\subsection{Bloc Interface Processeur}
+
+Dans cette section, on décrit la solution pour le bloc Interface Processeur. Le bloc Interface Processeur est responsable de la communication entre le contrôleur I2C et le processeur. Il gère les signaux d'adresse, de lecture/écriture, de sélection de périphérique et de bus de données.
+\\
+
+Comme montré dans la figure \ref{fig:interfaces}, le bloc Interface Processeur est composé de deux fonctions principales : la fonction Lecture et la fonction Ecriture. La fonction Lecture est utilisée pour lire les signaux logiques de l'interface Système à uP, tandis que la fonction Ecriture est utilisée pour écrire les signaux logiques de l'interface Système à uP.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simulation_InterfaceUP.pdf}
+    \caption{Bloc Interface Processeur}
+    \label{fig:interfaces}
+\end{figure}
+
+Dans le chronogramme de simulation ci-dessus nous observons 5 phases importantes :
+\begin{itemize}
+    \item Phase 1 : Addresse de configuration chosie et DBUS en envoie les valeurs dans le registre
+    \item Phase 2 : Ecriture dans le registre de Status une valeurs
+    \item Phase 3 : Lecture du regsitre configuration
+    \item Phase 4 : Lecture du registre DataToRead 
+    \item Phase 5 : Ecriture du registre DataToWrite
+\end{itemize}
+
+Nous validons donc le bon fonctionnement de l'interface processeur en montrant que les définiton de règle Read/Write sont respectées et que les signaux sont correctement transmis entre le processeur et le contrôleur I2C.
+\\
+
+\subsection{Bloc Gestion Horloge}
+
+Le bloc Gestion Horloge est responsable de la génération et de la gestion des signaux d'horloge pour le contrôleur I2C. Il permet de configurer la vitesse du bus I2C en fonction des besoins du système et assure la synchronisation des transactions sur le bus.
+\\
+
+Pour cela nous varions les valeurs du registres configuration pour observer un changement dans la fréquence du signal SCL. Nous avons donc testé les vitesses de bus suivantes : 100 kHz, 400 kHz, 1 MHz et 3.4Mhz.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_GestionHorloge_1.pdf}
+    \caption{Simulation global du Bloc Gestion Horloge}
+    \label{fig:interfaces}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_GestionHorloge_2.pdf}
+    \caption{Visualisation de la variation de la fréquence 100kHz et 1Mhz}
+    \label{fig:interfaces}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_GestionHorloge_3.pdf}
+    \caption{Visualisation de la variation de la fréquence 400kHz et 3.4Mhz}
+    \label{fig:interfaces}
+\end{figure}
+
+Dans les chronogrammes de simulation ci-dessus, nous observons que le signal SCL varie en fonction des valeurs du registre configuration. Cela confirme que le bloc Gestion Horloge fonctionne correctement et permet de configurer la vitesse du bus I2C selon les besoins du système.
+\\
+
+\subsection{Bloc Emission Reception}
+
+Dans cette section nous avons testé le bloc Emission Reception. Ce bloc est responsable de la gestion des transactions d'émission et de réception sur le bus I2C. Il gère les signaux de données, les signaux de contrôle et les interruptions liées aux transactions.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/Simu_EmissionReception.pdf}
+    \caption{Simulation global du Bloc Emission Reception}
+    \label{fig:interfaces}
+\end{figure}
+
+\subsubsection{Test 1 : Test des transactions d'écriture}
+
+\subsubsection{Test 2 : Test des transactions d'écriture}
+
+\subsubsection{Test 3 : Test des transactions d'écriture}
+
+\subsubsection{Test 4 : Test des transactions d'écriture}
+
+\subsubsection{Test 5 : Test des transactions d'écriture}
+
+
+
+\subsection{Bloc Global}
+
+\subsubsection{Test 1 : Test des transactions d'écriture}
+
+\subsubsection{Test 2 : Test des transactions de lecture}
+
+\subsubsection{Test 3 : Test de la gestion des vitesses de bus}
+
+\subsubsection{Test 4 : Test de la gestion des erreurs}
+
+\subsubsection{Test 5 : Test de la génération des interruptions}
+
+\subsubsection{Test 6 : Test de la gestion du nombre d'octets à transmettre ou à recevoir}
+
+
+

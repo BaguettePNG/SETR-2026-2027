@@ -1,0 +1,91 @@
+--
+-- VHDL Testbench pour l'entité GestionHorloge
+--
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+
+ENTITY tb_GestionHorloge IS
+END tb_GestionHorloge;
+
+ARCHITECTURE sim OF tb_GestionHorloge IS
+
+   -- Constante d'horloge système (50 MHz -> période de 20 ns)
+   constant C_F_CLK   : integer := 50000000;
+   constant C_CLK_PER : time    := 20 ns;
+
+   -- Signaux de liaison avec le composant testé (UUT)
+   signal s_CLK         : std_logic := '0';
+   signal s_Config      : std_logic_vector(15 downto 0) := (others => '0');
+   signal s_SCL         : std_logic;
+   signal s_SCL_Interne : std_logic;
+
+   -- Signal de contrôle pour arrêter proprement la simulation
+   signal s_sim_done : boolean := false;
+
+BEGIN
+
+   -- Instanciation de l'unité sous test (Unit Under Test)
+   UUT : entity work.GestionHorloge
+      generic map (
+         F_CLK => C_F_CLK
+      )
+      port map (
+         CLK         => s_CLK,
+         Config      => s_Config,
+         SCL         => s_SCL,
+         SCL_Interne => s_SCL_Interne
+      );
+
+   -- Génération de l'horloge système à 50 MHz
+   p_clk_gen : process
+   begin
+      while not s_sim_done loop
+         s_CLK <= '0';
+         wait for C_CLK_PER / 2;
+         s_CLK <= '1';
+         wait for C_CLK_PER / 2;
+      end loop;
+      wait;
+   end process p_clk_gen;
+
+   -- Scénario de stimulation
+   p_stim : process
+   begin
+      -- 1. État initial : bloc désactivé (Config(0) = '0')
+      -- SCL et SCL_Interne doivent rester figés à '1'
+      s_Config <= (others => '0');
+      wait for 200 ns;
+
+      -- 2. Test mode Standard : 100 kHz (période = 10 µs)
+      -- Config(6 downto 5) = "00", Config(0) = '1'
+      s_Config(6 downto 5) <= "00";
+      s_Config(0)          <= '1';
+      wait for 35 us; -- Observe environ 3,5 périodes
+
+      -- 3. Test mode Fast : 400 kHz (période = 2,5 µs)
+      -- Config(6 downto 5) = "01", Config(0) = '1'
+      s_Config(6 downto 5) <= "01";
+      wait for 10 us; -- Observe 4 périodes
+
+      -- 4. Test mode Fast Plus : 1 MHz (période = 1 µs)
+      -- Config(6 downto 5) = "10", Config(0) = '1'
+      s_Config(6 downto 5) <= "10";
+      wait for 5 us; -- Observe 5 périodes
+
+      -- 5. Test mode High Speed : 3,4 MHz (période ≈ 294 ns -> 280 ns réel avec F_CLK=50MHz)
+      -- Config(6 downto 5) = "11", Config(0) = '1'
+      s_Config(6 downto 5) <= "11";
+      wait for 2 us; -- Observe environ 7 périodes
+
+      -- 6. Désactivation du bloc en cours de fonctionnement
+      -- SCL doit immédiatement repasser et rester à '1'
+      s_Config(0) <= '0';
+      wait for 500 ns;
+
+      -- Fin de la simulation
+      report "Fin de la simulation avec succes." severity note;
+      s_sim_done <= true;
+      wait;
+   end process p_stim;
+
+END ARCHITECTURE sim;

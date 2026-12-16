@@ -1,0 +1,45 @@
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+USE ieee.numeric_std.all;
+
+entity Read is
+    port (
+        Addr           : in  std_logic_vector(23 downto 1);
+        Config         : in  std_logic_vector(15 downto 0);
+        DataToReceived : in  std_logic_vector(15 downto 0);
+        RnW            : in  std_logic;
+        Status         : in  std_logic_vector(15 downto 0);
+        nAs            : in  std_logic;
+        nBE            : in  std_logic;
+        nCS            : in  std_logic;
+        DBus           : out std_logic_vector(15 downto 0)
+    );
+end entity Read;
+
+architecture RTL of Read is
+
+    signal read_data : std_logic_vector(15 downto 0);
+    signal read_en   : boolean;
+
+begin
+
+    read_en <= (to_x01(nCS) = '0') and (to_x01(nAs) = '0') and
+               (to_x01(nBE) = '0') and (to_x01(RnW) = '1');
+
+    process (Addr, Config, Status, DataToReceived)
+    begin
+        case Addr is
+            when "000" & x"00000" => -- Adresse 0x0000
+                read_data <= Config;
+            when "000" & x"00001" => -- Adresse 0x0001
+                read_data <= Status;
+            when "000" & x"00002" => -- Adresse 0x0002
+                read_data <= DataToReceived;
+            when others =>
+                read_data <= (others => '0');
+        end case;
+    end process;
+
+    DBus <= read_data when read_en; -- else (others => 'Z');
+
+end architecture RTL;
