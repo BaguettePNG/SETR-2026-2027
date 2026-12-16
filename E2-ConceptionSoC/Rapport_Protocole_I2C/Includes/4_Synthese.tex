@@ -1,76 +1,70 @@
 \section{Synthèse}
 
-La sythèse du contrôleur I\textsuperscript{2}C a été réalisée avec le logiciel Vivado ( Logiciel de synthèse non fonctionnel sur nos machines de l'école).Le rapport de synthèse fournit des informations sur l'utilisation des ressources matérielles et les performances du design.
+Les schémas de cette section proviennent de la vue \textit{RTL Analysis} de Vivado. Cette étape élabore le VHDL et représente les blocs logiques inférés ainsi que leurs interconnexions. Elle permet donc d'examiner l'architecture du contrôleur avant son mappage sur le FPGA.
 \\
 
-Nous allons montré une synthèse RTL Analysis du contrôleur I\textsuperscript{2}C. Cette analyse permet de vérifier la structure du design, cette stucture permet de visualiser les différents composants et leurs interconnexions. 
-\\
+La synthèse complète et l'implémentation sur le FPGA n'ont pas pu être menées à bien avec l'installation de Vivado disponible sur les postes de l'école. Les schémas présentés ne constituent donc pas une netlist mappée sur le Zynq-7000.
+
+\subsection{Architecture globale}
+
+La figure~\ref{fig:synth-global} présente le niveau supérieur \texttt{IP\_I2C\_Top}. Il instancie trois blocs : \texttt{Interface}, \texttt{GestionHorloge} et \texttt{EmissionReception}. L'interface processeur fournit le registre \texttt{Config}, la requête \texttt{DataReq} et les données à transmettre. Ces signaux alimentent les blocs d'horloge et d'émission-réception. Ce dernier renvoie le registre \texttt{Status}, les données reçues et l'interruption \texttt{IT}. La gestion d'horloge fournit le signal SCL externe et \texttt{SCL\_Interne} au bloc d'émission-réception ; la ligne SDA est reliée directement à ce dernier.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/5_Synthese/global.pdf}
-    \caption{Structure du contrôleur I2C}
-    \label{fig:global-synthese}
+    \caption{Vue RTL de l'architecture globale du contrôleur I\textsuperscript{2}C}
+    \label{fig:synth-global}
 \end{figure}
 
-Ce premier schéma montre la structure globale du contrôleur I\textsuperscript{2}C. On peut observer les différents blocs qui composent le contrôleur, tels que l'interface processeur, la gestion de l'horloge et le module d'émission-réception. Les interconnexions entre ces blocs sont également visibles, ce qui permet de comprendre comment les données circulent à travers le contrôleur.
-\\
+La figure~\ref{fig:synth-global-detail} développe ce niveau supérieur et rend visibles les principaux ports et signaux internes. On y retrouve notamment les bus du processeur, les registres de configuration et de statut, les données échangées, la requête de transfert et l'horloge SCL interne. Le schéma confirme la séparation entre l'accès au processeur, la génération d'horloge et la séquence de communication série.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Global_2.pdf}
-    \caption{Structure du contrôleur I2C avec les signaux internes}
-    \label{fig:global-synthese}
+    \caption{Vue RTL détaillée du contrôleur et de ses signaux internes}
+    \label{fig:synth-global-detail}
 \end{figure}
 
-Dans ce deuxième schéma, nous pouvons voir la structure du contrôleur I\textsuperscript{2}C avecle déploiement de tout les blocs internes. On peut observer la place que prend le bloc Emission-Réception, qui est le plus grand bloc du contrôleur. Cela est dû à la complexité de ce bloc, qui doit gérer les différentes transactions I\textsuperscript{2}C et assurer la communication avec les périphériques connectés au bus.
-\\
+\subsection{Générateur d'horloge}
 
-\subsection{Horloge}
+La figure~\ref{fig:synth-horloge} correspond au bloc \texttt{GestionHorloge}. Celui-ci contient un compteur, un registre de sortie SCL et une sélection du diviseur commandée par \texttt{Config(6 downto 5)}. À chaque expiration du compteur, le registre SCL change d'état ; le signal \texttt{SCL\_Interne} reprend cette même valeur.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Horloge.pdf}
-    \caption{Structure du bloc Horloge}
-    \label{fig:global-synthese}
+    \caption{Vue RTL du générateur d'horloge}
+    \label{fig:synth-horloge}
 \end{figure}
 
-Dans ce schéma, nous pouvons voir la structure du bloc Horloge. Ce bloc est responsable de la génération du signal d'horloge SCL, qui est utilisé pour synchroniser les transactions I\textsuperscript{2}C. Le bloc Horloge utilise un compteur pour diviser la fréquence de l'horloge d'entrée et générer le signal SCL avec la période appropriée.
-\\
+\subsection{Interface processeur}
 
-Nous obersons aussi un multiplexeur responsable de la sélection de la vitesse du bus. Ce multiplexeur permet de choisir entre différentes vitesses de communication, en fonction des besoins du système. Le bloc Horloge est donc essentiel pour assurer le bon fonctionnement du contrôleur I\textsuperscript{2}C et garantir des transactions fiables sur le bus.
-\\
-
-\subsection{Interface}
+La figure~\ref{fig:synth-interface} montre le bloc \texttt{Interface}, composé des fonctions de lecture et d'écriture. La lecture sélectionne, selon l'adresse, la configuration, le statut ou la donnée reçue, puis la présente sur \texttt{DBus}. L'écriture mémorise la configuration et la donnée à transmettre ; elle produit également \texttt{DataReq} pour signaler le type de transfert au bloc d'émission-réception.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Interface.pdf}
-    \caption{Structure du bloc Interface}
-    \label{fig:global-synthese}
+    \caption{Vue RTL du bloc d'interface processeur}
+    \label{fig:synth-interface}
 \end{figure}
 
-Dans ce premier schéma nous réobsrvons le bloc global, avec à l'interieur le bloc Interface : deux bloc, correspondant au bloc Lecture et au bloc Ecriture. Ces deux blocs sont responsables de la gestion des transactions I\textsuperscript{2}C, en assurant la communication avec le processeur et les périphériques connectés au bus.
-\\
+La vue détaillée de la figure~\ref{fig:synth-interface-detail} fait apparaître le multiplexage de la voie de lecture et les registres de la voie d'écriture. La première choisit la valeur à retourner au processeur en fonction de l'adresse ; la seconde conserve les valeurs écrites jusqu'à leur utilisation par le contrôleur. Ces schémas décrivent la structure logique inférée à partir du VHDL, sans quantifier le nombre de ressources FPGA nécessaires.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Interface_2.pdf}
-    \caption{Structure du bloc Interface avec les signaux internes}
-    \label{fig:global-synthese}
+    \caption{Vue RTL détaillée de l'interface processeur}
+    \label{fig:synth-interface-detail}
 \end{figure}
 
-Dans ce deuxième schéma, nous pouvons voir la structure du bloc Interface avec les signaux internes. On peut observer les différents registres et signaux de contrôle qui permettent de gérer les transactions I\textsuperscript{2}C. A l'interieur bloc Read nous retrouvons un multiplexeur qui permet de sélectionner les données à lire, en fonction de l'adresse du périphérique et du registre à lire. Le bloc Write, quant à lui, contient un registre qui stocke les données à écrire sur le bus I\textsuperscript{2}C. Celui ci est composé juste de bascule D flip-flop, qui permet de stocker les données à écrire et de les transmettre au bus I\textsuperscript{2}C lors d'une transaction d'écriture.
+\subsection{Émission-réception}
 
-\subsection{Emission-Réception}
+La figure~\ref{fig:synth-emission-reception} présente le bloc \texttt{EmissionReception}. Son cœur est une machine à états synchronisée par \texttt{CLK}, avec les états \texttt{AUTRE}, \texttt{START}, \texttt{ADDRESS}, \texttt{ACK\_ADDR}, \texttt{WRITE}, \texttt{ACK\_WRITE}, \texttt{READ}, \texttt{ACK\_READ} et \texttt{STOP}. Cette machine séquence l'envoi de l'adresse, l'émission ou l'échantillonnage des bits, les acquittements et la condition d'arrêt.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{Images/5_Synthese/ER.pdf}
-    \caption{Structure du bloc Emission-Réception}
-    \label{fig:global-synthese}
+    \caption{Vue RTL du bloc d'émission-réception}
+    \label{fig:synth-emission-reception}
 \end{figure}
 
-Dans ce schéma nous observons la structure du bloc Emission-Réception. Dans ce bloc nous retrouvons différents bloc numéric, tels que 
-
-
+La vue RTL met ainsi en évidence les structures nécessaires au protocole : séquencement par machine à états, comptage des bits et des octets, mémorisation temporaire des données, génération des indicateurs de statut et pilotage bidirectionnel de SDA. Elle ne permet toutefois pas, à elle seule, de conclure sur l'utilisation finale des ressources ou sur les performances après implémentation sur le FPGA.
