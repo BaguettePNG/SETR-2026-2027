@@ -1,0 +1,65 @@
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+USE ieee.numeric_std.all;
+
+entity Write is
+    port (
+        Addr       : in  std_logic_vector(23 downto 1);
+        CLK        : in  std_logic;
+        DBus       : in  std_logic_vector(15 downto 0);
+        RnW        : in  std_logic;
+        nAs        : in  std_logic;
+        nBE        : in  std_logic;
+        nCS        : in  std_logic;
+        nRST       : in  std_logic;
+        Config     : out std_logic_vector(15 downto 0);
+        DataReq    : out std_logic;
+        DataToSend : out std_logic_vector(15 downto 0)
+    );
+end entity Write;
+
+architecture RTL of Write is
+
+    signal reg_config : std_logic_vector(15 downto 0) := (others => '0');
+    signal write_data : std_logic_vector(15 downto 0) := (others => '0');
+    signal reg_req    : std_logic := '0';
+
+begin
+
+    Config     <= reg_config;
+    DataToSend <= write_data;
+    DataReq    <= reg_req;
+
+    process (CLK, nRST)
+    begin
+        if nRST = '0' then
+            reg_config <= (others => '0');
+            write_data <= (others => '0');
+            reg_req    <= '0';
+        elsif rising_edge(CLK) then
+            -- Remise a zero par defaut pour faire une impulsion synchrone sur DataReq
+            reg_req <= '0';
+
+            if (nCS = '0') and (nAs = '0') and (nBE = '0') then
+                if RnW = '0' then
+                    -- Cycle d'ECRITURE
+                    case Addr is
+                        when "000" & x"00000" => -- Config (offset 0x00)
+                            reg_config <= DBus;
+                        when "000" & x"00003" => -- DATA_W (offset 0x06) : requete d'ecriture ('0')
+                            write_data <= DBus;
+                            reg_req    <= '0';
+                        when others =>
+                            null;
+                    end case;
+                else
+                    -- Cycle de LECTURE (RnW = '1') sur DATA_R (offset 0x04) : requete de lecture ('1')
+                    if Addr = ("000" & x"00002") then
+                        reg_req <= '1';
+                    end if;
+                end if;
+            end if;
+        end if;
+    end process;
+
+end architecture RTL;

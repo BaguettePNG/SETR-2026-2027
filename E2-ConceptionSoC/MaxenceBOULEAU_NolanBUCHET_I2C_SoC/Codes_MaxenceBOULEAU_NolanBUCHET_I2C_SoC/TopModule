@@ -1,0 +1,125 @@
+    library ieee;
+    use ieee.std_logic_1164.all;
+    
+    entity IP_I2C_Top is
+        generic (
+            F_CLK : integer := 50000000
+        );
+        port (
+            -- Bus processeur / interface
+            Addr   : in    std_logic_vector(23 downto 1);
+            CLK    : in    std_logic;
+            RnW    : in    std_logic;
+            nAs    : in    std_logic;
+            nBE    : in    std_logic;
+            nCS    : in    std_logic;
+            nRST   : in    std_logic;
+            nWait  : in    std_logic;
+            DBus   : inout std_logic_vector(15 downto 0);
+    
+            -- Signaux externes I2C et interruption
+            IT     : out   std_logic;
+            SCL    : out   std_logic;
+            SDA    : inout std_logic
+        );
+    end entity IP_I2C_Top;
+    
+    architecture struct of IP_I2C_Top is
+    
+        signal s_Config         : std_logic_vector(15 downto 0);
+        signal s_Status         : std_logic_vector(15 downto 0);
+        signal s_DataReq        : std_logic;
+        signal s_DataToSend     : std_logic_vector(15 downto 0);
+        signal s_DataToReceived : std_logic_vector(15 downto 0);
+        signal s_SCL_Interne    : std_logic;
+    
+        component Interface is
+            port (
+                Addr           : in    std_logic_vector(23 downto 1);
+                CLK            : in    std_logic;
+                DataToReceived : in    std_logic_vector(15 downto 0);
+                RnW            : in    std_logic;
+                nAs            : in    std_logic;
+                nBE            : in    std_logic;
+                nCS            : in    std_logic;
+                nRST           : in    std_logic;
+                nWait          : in    std_logic;
+                Config         : out   std_logic_vector(15 downto 0);
+                Status         : in    std_logic_vector(15 downto 0);
+                DataReq        : out   std_logic;
+                DataToSend     : out   std_logic_vector(15 downto 0);
+                DBus           : inout std_logic_vector(15 downto 0)
+            );
+        end component Interface;
+    
+        component GestionHorloge is
+            generic (
+                F_CLK : integer := 50000000
+            );
+            port (
+                CLK         : in  std_logic;
+                Config      : in  std_logic_vector(15 downto 0);
+                SCL         : out std_logic;
+                SCL_Interne : out std_logic
+            );
+        end component GestionHorloge;
+    
+        component EmissionReception is
+            port (
+                CLK            : in    std_logic;
+                Config         : in    std_logic_vector(15 downto 0);
+                DataReq        : in    std_logic;
+                DataToSend     : in    std_logic_vector(15 downto 0);
+                SCL_Interne    : in    std_logic;
+                DataToReceived : out   std_logic_vector(15 downto 0);
+                IT             : out   std_logic;
+                Status         : out   std_logic_vector(15 downto 0);
+                SDA            : inout std_logic
+            );
+        end component EmissionReception;
+    
+    begin
+    
+        U_Interface : Interface
+            port map (
+                Addr           => Addr,
+                CLK            => CLK,
+                DataToReceived => s_DataToReceived,
+                RnW            => RnW,
+                nAs            => nAs,
+                nBE            => nBE,
+                nCS            => nCS,
+                nRST           => nRST,
+                nWait          => nWait,
+                Config         => s_Config,
+                Status         => s_Status,
+                DataReq        => s_DataReq,
+                DataToSend     => s_DataToSend,
+                DBus           => DBus
+            );
+    
+        U_GestionHorloge : GestionHorloge
+            generic map (
+                F_CLK => F_CLK
+            )
+            port map (
+                CLK         => CLK,
+                Config      => s_Config,
+                SCL         => SCL,
+                SCL_Interne => s_SCL_Interne
+            );
+    
+        U_EmissionReception : EmissionReception
+            port map (
+                CLK            => CLK,
+                Config         => s_Config,
+                DataReq        => s_DataReq,
+                DataToSend     => s_DataToSend,
+                SCL_Interne    => s_SCL_Interne,
+                DataToReceived => s_DataToReceived,
+                IT             => IT,
+                Status         => s_Status,
+                SDA            => SDA
+            );
+    
+    end architecture struct;
