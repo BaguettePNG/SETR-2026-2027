@@ -1,0 +1,54 @@
+\subsection{Bloc global}
+
+Le bloc global réunit l'interface processeur, la gestion de l'horloge et le module d'émission-réception. Les simulations suivantes vérifient leur fonctionnement conjoint lors des transactions I\textsuperscript{2}C.
+
+\subsubsection{Transactions d'écriture}
+
+La première simulation vérifie l'envoi d'un octet. La seconde étend le scénario à trois octets consécutifs. Les données sont transmises sur le bus dans les deux cas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_Ecriture1octet.pdf}
+    \caption{Simulation d'une transaction d'écriture d'un octet}
+    \label{fig:global-ecriture-un-octet}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_Ecriture3octets.pdf}
+    \caption{Simulation d'une transaction d'écriture de trois octets}
+    \label{fig:global-ecriture-trois-octets}
+\end{figure}
+
+\subsubsection{Transaction de lecture}
+
+Cette simulation vérifie la réception d'un octet et son transfert vers l'interface processeur.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_Lecture1o.pdf}
+    \caption{Simulation d'une transaction de lecture d'un octet}
+    \label{fig:global-lecture-un-octet}
+\end{figure}
+
+\subsubsection{Gestion des vitesses du bus}
+
+La configuration du contrôleur est modifiée au cours de la simulation pour sélectionner cinq vitesses. Le chronogramme montre l'adaptation de la période de SCL à chaque réglage.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_1o5vitesses.pdf}
+    \caption{Écriture d'un octet à cinq vitesses de bus}
+    \label{fig:global-cinq-vitesses}
+\end{figure}
+
+\subsubsection{Horloge SCL}
+
+Ce chronogramme montre la génération du signal SCL pendant le fonctionnement du contrôleur.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/4_VHDL/BLOC_GLOBAL/Simu_Global_HorlogeSCL.pdf}
+    \caption{Simulation de l'horloge SCL du bloc global}
+    \label{fig:global-horloge-scl}
+\end{figure}
