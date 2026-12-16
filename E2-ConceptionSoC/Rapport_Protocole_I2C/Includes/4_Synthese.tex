@@ -1,1 +1,76 @@
 \section{Synthèse}
+
+La sythèse du contrôleur I\textsuperscript{2}C a été réalisée avec le logiciel Vivado ( Logiciel de synthèse non fonctionnel sur nos machines de l'école).Le rapport de synthèse fournit des informations sur l'utilisation des ressources matérielles et les performances du design.
+\\
+
+Nous allons montré une synthèse RTL Analysis du contrôleur I\textsuperscript{2}C. Cette analyse permet de vérifier la structure du design, cette stucture permet de visualiser les différents composants et leurs interconnexions. 
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/global.pdf}
+    \caption{Structure du contrôleur I2C}
+    \label{fig:global-synthese}
+\end{figure}
+
+Ce premier schéma montre la structure globale du contrôleur I\textsuperscript{2}C. On peut observer les différents blocs qui composent le contrôleur, tels que l'interface processeur, la gestion de l'horloge et le module d'émission-réception. Les interconnexions entre ces blocs sont également visibles, ce qui permet de comprendre comment les données circulent à travers le contrôleur.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Global_2.pdf}
+    \caption{Structure du contrôleur I2C avec les signaux internes}
+    \label{fig:global-synthese}
+\end{figure}
+
+Dans ce deuxième schéma, nous pouvons voir la structure du contrôleur I\textsuperscript{2}C avecle déploiement de tout les blocs internes. On peut observer la place que prend le bloc Emission-Réception, qui est le plus grand bloc du contrôleur. Cela est dû à la complexité de ce bloc, qui doit gérer les différentes transactions I\textsuperscript{2}C et assurer la communication avec les périphériques connectés au bus.
+\\
+
+\subsection{Horloge}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Horloge.pdf}
+    \caption{Structure du bloc Horloge}
+    \label{fig:global-synthese}
+\end{figure}
+
+Dans ce schéma, nous pouvons voir la structure du bloc Horloge. Ce bloc est responsable de la génération du signal d'horloge SCL, qui est utilisé pour synchroniser les transactions I\textsuperscript{2}C. Le bloc Horloge utilise un compteur pour diviser la fréquence de l'horloge d'entrée et générer le signal SCL avec la période appropriée.
+\\
+
+Nous obersons aussi un multiplexeur responsable de la sélection de la vitesse du bus. Ce multiplexeur permet de choisir entre différentes vitesses de communication, en fonction des besoins du système. Le bloc Horloge est donc essentiel pour assurer le bon fonctionnement du contrôleur I\textsuperscript{2}C et garantir des transactions fiables sur le bus.
+\\
+
+\subsection{Interface}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Interface.pdf}
+    \caption{Structure du bloc Interface}
+    \label{fig:global-synthese}
+\end{figure}
+
+Dans ce premier schéma nous réobsrvons le bloc global, avec à l'interieur le bloc Interface : deux bloc, correspondant au bloc Lecture et au bloc Ecriture. Ces deux blocs sont responsables de la gestion des transactions I\textsuperscript{2}C, en assurant la communication avec le processeur et les périphériques connectés au bus.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Interface_2.pdf}
+    \caption{Structure du bloc Interface avec les signaux internes}
+    \label{fig:global-synthese}
+\end{figure}
+
+Dans ce deuxième schéma, nous pouvons voir la structure du bloc Interface avec les signaux internes. On peut observer les différents registres et signaux de contrôle qui permettent de gérer les transactions I\textsuperscript{2}C. A l'interieur bloc Read nous retrouvons un multiplexeur qui permet de sélectionner les données à lire, en fonction de l'adresse du périphérique et du registre à lire. Le bloc Write, quant à lui, contient un registre qui stocke les données à écrire sur le bus I\textsuperscript{2}C. Celui ci est composé juste de bascule D flip-flop, qui permet de stocker les données à écrire et de les transmettre au bus I\textsuperscript{2}C lors d'une transaction d'écriture.
+
+\subsection{Emission-Réception}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/ER.pdf}
+    \caption{Structure du bloc Emission-Réception}
+    \label{fig:global-synthese}
+\end{figure}
+
+Dans ce schéma nous observons la structure du bloc Emission-Réception. Dans ce bloc nous retrouvons différents bloc numéric, tels que 
+
+
