@@ -11,7 +11,7 @@ La figure~\ref{fig:synth-global} présente le niveau supérieur \texttt{IP\_I2C\
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/global.pdf}
+    \includegraphics[width=0.99\textwidth]{Images/5_Synthese/global.pdf}
     \caption{Vue RTL de l'architecture globale du contrôleur I\textsuperscript{2}C}
     \label{fig:synth-global}
 \end{figure}
@@ -20,9 +20,18 @@ La figure~\ref{fig:synth-global-detail} développe ce niveau supérieur et rend 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Global_2.pdf}
+    \includegraphics[width=0.99\textwidth]{Images/5_Synthese/Global_2.pdf}
     \caption{Vue RTL détaillée du contrôleur et de ses signaux internes}
     \label{fig:synth-global-detail}
+\end{figure}
+
+La figure~\ref{fig:synth-global-detail-annote} reprend le même schéma en mettant en évidence ses principaux blocs. Le cadre violet délimite l'\textcolor{violet}{interface processeur} : il distingue la voie d'écriture (\textit{Write}, en haut), qui mémorise les données et la configuration, de la voie de lecture (\textit{Read}, en dessous), qui prépare les valeurs renvoyées au processeur. Le cadre marron repère le bloc de \textcolor{brown}{gestion d'horloge}, tandis que le cadre bleu ciel entoure le bloc d'\textcolor{SkyBlue}{émission-réception}, chargé de piloter les échanges I\textsuperscript{2}C. Enfin, le cercle rouge se concentre sur les \textcolor{red}{entrées du bus processeur}, notamment l'adresse, l'horloge et les signaux de commande (lecture/écriture, sélection et réinitialisation).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\textwidth]{Images/5_Synthese/Global_2_annotations.pdf}
+    \caption{Vue RTL détaillée annotée : repérage en couleur de l'interface et des fonctions d'émission et de réception}
+    \label{fig:synth-global-detail-annote}
 \end{figure}
 
 \subsection{Générateur d'horloge}
@@ -31,7 +40,7 @@ La figure~\ref{fig:synth-horloge} correspond au bloc \texttt{GestionHorloge}. Ce
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Horloge.pdf}
+    \includegraphics[width=0.99\textwidth]{Images/5_Synthese/Horloge.pdf}
     \caption{Vue RTL du générateur d'horloge}
     \label{fig:synth-horloge}
 \end{figure}
@@ -42,7 +51,7 @@ La figure~\ref{fig:synth-interface} montre le bloc \texttt{Interface}, composé 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Interface.pdf}
+    \includegraphics[width=0.99\textwidth]{Images/5_Synthese/Interface.pdf}
     \caption{Vue RTL du bloc d'interface processeur}
     \label{fig:synth-interface}
 \end{figure}
@@ -51,7 +60,7 @@ La vue détaillée de la figure~\ref{fig:synth-interface-detail} fait apparaîtr
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/Interface_2.pdf}
+    \includegraphics[width=0.99\textwidth]{Images/5_Synthese/Interface_2.pdf}
     \caption{Vue RTL détaillée de l'interface processeur}
     \label{fig:synth-interface-detail}
 \end{figure}
@@ -62,7 +71,7 @@ La figure~\ref{fig:synth-emission-reception} présente le bloc \texttt{EmissionR
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Images/5_Synthese/ER.pdf}
+    \includegraphics[width=0.99\textwidth]{Images/5_Synthese/ER.pdf}
     \caption{Vue RTL du bloc d'émission-réception}
     \label{fig:synth-emission-reception}
 \end{figure}
