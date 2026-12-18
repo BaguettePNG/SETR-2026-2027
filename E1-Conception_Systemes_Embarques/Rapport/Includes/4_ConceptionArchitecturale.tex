@@ -2,16 +2,9 @@
 
 \subsection{Architecture générale}
 
-La conception architecturale transforme les fonctions définies précédemment en ressources matérielles et logicielles. L'architecture proposée s'appuie sur un microcontrôleur 32 bits unique, dimensionné à 10~MHz dans l'estimation préliminaire. Le logiciel reçoit et valide les ordres, calcule la trajectoire, puis exécute un correcteur PID indépendant pour chacun des axes X, Y et Z. Les périphériques matériels assurent les mesures de position, la base de temps et la génération des commandes destinées aux moteurs.
+La conception architecturale traduit les fonctions définies précédemment en ressources matérielles et logicielles. Elle repose sur un microcontrôleur 32 bits, dont la fréquence est estimée à 10~MHz à ce stade. Le logiciel reçoit et valide les ordres, calcule la trajectoire et exécute un correcteur PID pour chacun des axes X, Y et Z. Les périphériques assurent l'acquisition des positions, la gestion de la base de temps et la génération des commandes moteur.
 
-La figure~\ref{fig:ressources_materielles} présente la décomposition des ressources matérielles retenues pour les interfaces avec les capteurs, les moteurs et l'organe de dépôt.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/RessourcesMat_DécompArchi.pdf}
-    \caption{Décomposition architecturale des ressources matérielles}
-    \label{fig:ressources_materielles}
-\end{figure}
+La figure~\ref{fig:interface_codeur_archi} présente d'abord l'interface d'acquisition des positions par codeur. La figure~\ref{fig:ressources_materielles} en donne ensuite une vue d'ensemble avec les ressources nécessaires aux capteurs, aux moteurs et à l'organe de dépôt.
 
 \subsection{Acquisition des positions}
 
@@ -22,6 +15,13 @@ Pour les axes X et Y, l'architecture proposée utilise des codeurs incrémentaux
     \includegraphics[width=0.90\textwidth]{Images/4_ConceptionArchitecturalle/InterfaceCodeur_DécompArchi.pdf}
     \caption{Décomposition architecturale de l'interface codeur}
     \label{fig:interface_codeur_archi}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/RessourcesMat_DécompArchi.pdf}
+    \caption{Décomposition architecturale des ressources matérielles}
+    \label{fig:ressources_materielles}
 \end{figure}
 
 Pour l'axe Z, la spécification demande une position absolue. L'architecture prévoit donc un capteur absolu lu par une interface SPI de 16 bits, avec 13 bits utiles pour couvrir les 7\,500 positions de la course. Le choix précis du capteur reste à confirmer. Les mesures X, Y et Z sont transmises aux boucles PID, qui les comparent aux consignes de trajectoire.

@@ -33,21 +33,6 @@ La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le s
     \caption{Décomposition fonctionnelle de la structure de commande des axes}
     \label{fig:structure_commande}
 \end{figure}
-<<<<<<< HEAD
-=======
-
-Chaque axe possède une boucle de régulation indépendante. Le correcteur PID de l'axe reçoit sa consigne de position et la mesure correspondante ; il calcule l'erreur et produit la commande en tension du moteur. Les gains sont propres à chaque axe et restent à déterminer lors du réglage.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.82\textwidth]{Images/3_ConceptionFonctionnelle/Asservissement_1Axe_DécompFonct.pdf}
-    \caption{Décomposition fonctionnelle de l'asservissement PID d'un axe}
-    \label{fig:asservissement_pid_axe}
-\end{figure}
-
-\subsection{Écriture des algorithmes}
->>>>>>> 5af5781 (UpdateTexteArchi)
-
 Chaque axe possède une boucle de régulation indépendante. Le correcteur PID de l'axe reçoit sa consigne de position et la mesure correspondante ; il calcule l'erreur et produit la commande en tension du moteur. Les gains sont propres à chaque axe et restent à déterminer lors du réglage.
 
 \begin{figure}[H]
@@ -155,22 +140,14 @@ FIN
 
 \subsubsection{Suivi de trajectoire et asservissement PID}
 
-<<<<<<< HEAD
 La fonction $f$ fournit les consignes intermédiaires de la trajectoire, selon le type \texttt{Droit} ou \texttt{Courbe} choisi pour l'ordre. À chaque période d'échantillonnage $T_s$, le système calcule une erreur par axe : $e_X = Consigne.X - Position.X$, $e_Y = Consigne.Y - Position.Y$ et $e_Z = Consigne.Z - Position.Z$. Trois correcteurs PID indépendants transforment ces erreurs en commandes moteur :
-=======
-La fonction $f$ fournit les consignes intermédiaires de la trajectoire, selon le type \texttt{Droit} ou \texttt{Courbe} choisi pour l'ordre. À chaque mise à jour, le système calcule une erreur par axe : $e_X = Consigne.X - Position.X$, $e_Y = Consigne.Y - Position.Y$ et $e_Z = Consigne.Z - Position.Z$. Trois correcteurs PID indépendants transforment ces erreurs en commandes moteur :
->>>>>>> 5af5781 (UpdateTexteArchi)
 
 \[
 Cmd_i(t) = K_{p,i}e_i(t) + K_{i,i}\int_0^t e_i(\tau)\,d\tau + K_{d,i}\frac{de_i(t)}{dt},
 \qquad i \in \{X,Y,Z\}.
 \]
 
-<<<<<<< HEAD
 Cette équation exprime la loi PID en temps continu ; son approximation discrète sera exécutée à chaque période $T_s$. Le terme proportionnel réagit à l'erreur présente, le terme intégral accumule l'erreur dans le temps et le terme dérivé réagit à son évolution. Les sorties sont limitées à la plage de commande admise par les moteurs ; leur signe détermine le sens du mouvement. Les gains PID, la période d'échantillonnage et la gestion de la saturation de l'intégrale (anti-windup) restent à fixer lors de la conception détaillée et du réglage expérimental.
-=======
-Le terme proportionnel réagit à l'erreur présente, le terme intégral accumule l'erreur dans le temps et le terme dérivé réagit à son évolution. Les sorties sont limitées à la plage de commande admise par les moteurs ; leur signe détermine le sens du mouvement. Les gains PID, la période d'échantillonnage et les modalités de limitation restent à fixer lors de la conception détaillée et du réglage expérimental.
->>>>>>> 5af5781 (UpdateTexteArchi)
 
 \begin{lstlisting}[style=algorithmestyle,caption={Exécution d'un déplacement avec ou sans dépôt}]
 ALGORITHME ExecuterTrajectoire(Cible, TypeMvt, Deposer)
