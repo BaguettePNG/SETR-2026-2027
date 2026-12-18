@@ -37,6 +37,13 @@ Pour éviter toute perte d'information lors de la réception d'un nouvel ordre a
     \label{fig:Interface_COM}
 \end{figure}
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/wavedrom.png}
+    \caption{Exemple de chronogramme de l'interface de communication.}
+    \label{fig:Interface_COM}
+\end{figure}
+
 \subsubsection{Interface Commande Moteur}
 \textbf{Objectif :} Conversion des commandes numériques issues des correcteurs PID (\texttt{CmdX}, \texttt{CmdY}, \texttt{CmdMotZ}) en signaux électriques de puissance adaptés au pilotage en tension des moteurs à courant continu.
 \\
@@ -56,6 +63,13 @@ Pour mettre en œuvre cette interface, chaque axe est équipé d'un étage de pu
     \item Un modulateur de largeur d'impulsion (PWM) générant un signal logique dont le rapport cyclique est proportionnel à la valeur absolue de la commande numérique calculée par le correcteur PID.
     \item Un driver de moteur (pont en H) alimenté en tension continue, qui applique le signal PWM aux bornes du moteur selon le bit de sens fourni par le signe de la commande.
 \end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/wavedrom(1).png}
+    \caption{Exemple de chronogramme de l'interface de communication.}
+    \label{fig:Interface_COM}
+\end{figure}
 
 Une référence temporelle (Horloge issue de l'unité de commande) cadence le module PWM à une fréquence suffisamment élevée devant la constante de temps électromécanique des moteurs afin d'assurer une tension moyenne continue, sans bruit audible ni oscillation sur le déplacement.
 \\
@@ -84,6 +98,13 @@ Pour les axes X et Y (et de manière similaire pour l'acquisition incrémentale 
     \item L'entrée du capteur d'origine est filtrée (anti-rebond) et lue lors de la phase d'initialisation pour remettre à zéro la référence logicielle des axes X et Y.
 \end{itemize}
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/wavedrom(2).png}
+    \caption{Exemple de chronogramme de l'interface de mesure de position.}
+    \label{fig:Interface_COM}
+\end{figure}
+
 \subsubsection{Interface Apport}
 \textbf{Objectif :} Traduction de la commande logique \texttt{CTRLApport} (\texttt{Apport} / \texttt{NonApport}) en un signal de commande Tout Ou Rien (TOR) pilotant physiquement l'organe d'extrusion de la tête d'impression.
 
@@ -101,3 +122,10 @@ L'interface est donc réalisée par une sortie logique numérique (GPIO) isolée
     \item Lorsque \texttt{CTRLApport = Apport} (pendant les ordres \texttt{DepDroitMatDsCouche} et \texttt{DepCourbeMatDsCouche}), la sortie est activée à l'état haut.
     \item Lorsque \texttt{CTRLApport = NonApport} (au démarrage, lors des déplacements libres, à l'atteinte de la cible ou au rejet d'un ordre), la sortie est maintenue à l'état bas afin de garantir la sûreté de fonctionnement et d'éviter tout dépôt de matière non désiré.
 \end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/wavedrom(3).png}
+    \caption{Exemple de chronogramme de l'interface de commande apport.}
+    \label{fig:Interface_COM}
+\end{figure}
