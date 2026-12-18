@@ -1,39 +1,103 @@
 \section{Conception architecturale}
 
-\subsection{Architecture générale}
+\subsection{Introduction au Interface}
 
-La conception architecturale traduit les fonctions définies précédemment en ressources matérielles et logicielles. Elle repose sur un microcontrôleur 32 bits, dont la fréquence est estimée à 10~MHz à ce stade. Le logiciel reçoit et valide les ordres, calcule la trajectoire et exécute un correcteur PID pour chacun des axes X, Y et Z. Les périphériques assurent l'acquisition des positions, la gestion de la base de temps et la génération des commandes moteur.
+Notre système est composé de plusieurs interfaces qui permettent la communication entre les différents composants. 
+\\
 
-La figure~\ref{fig:interface_codeur_archi} présente d'abord l'interface d'acquisition des positions par codeur. La figure~\ref{fig:ressources_materielles} en donne ensuite une vue d'ensemble avec les ressources nécessaires aux capteurs, aux moteurs et à l'organe de dépôt.
-
-\subsection{Acquisition des positions}
-
-Pour les axes X et Y, l'architecture proposée utilise des codeurs incrémentaux en quadrature et un capteur de référence par axe. Des compteurs matériels décodent les voies A et B et fournissent la position au logiciel. La détection de l'origine permet de remettre ces positions à zéro lors de l'initialisation. La figure~\ref{fig:interface_codeur_archi} détaille cette interface de mesure.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.90\textwidth]{Images/4_ConceptionArchitecturalle/InterfaceCodeur_DécompArchi.pdf}
-    \caption{Décomposition architecturale de l'interface codeur}
-    \label{fig:interface_codeur_archi}
-\end{figure}
+Nous retrouvons les interfaces suivantes :
+\begin{itemize}
+    \item Interface Communication
+    \item Interface Commande Moteur
+    \item Interface Mesure de Position
+    \item Interface Apport
+\end{itemize}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/RessourcesMat_DécompArchi.pdf}
-    \caption{Décomposition architecturale des ressources matérielles}
-    \label{fig:ressources_materielles}
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/AjoutInterface.pdf}
+    \caption{Diagramme fonctionnel des interfaces du système.}
+    \label{fig:AjoutInterface}
 \end{figure}
 
-Pour l'axe Z, la spécification demande une position absolue. L'architecture prévoit donc un capteur absolu lu par une interface SPI de 16 bits, avec 13 bits utiles pour couvrir les 7\,500 positions de la course. Le choix précis du capteur reste à confirmer. Les mesures X, Y et Z sont transmises aux boucles PID, qui les comparent aux consignes de trajectoire.
+\subsubsection{Interface Communication}
+\textbf{Objectif :} Réception, mise en forme et transmission sécurisée des ordres émis par l'utilisateur vers le bloc de traitement (\texttt{GestionOrdres}).
+\\
 
-\subsection{Commande des moteurs et du dépôt}
+Conformément au cahier des charges, l'utilisateur transmet de manière événementielle quatre types d'ordres accompagnés de leurs coordonnées cibles : \texttt{DepLibre(XDest, YDest, ZDest)}, \texttt{DepLibreDsCouche(XDest, YDest)}, \texttt{DepDroitMatDsCouche(XDest, YDest)} et \texttt{DepCourbeMatDsCouche(XDest, YDest)}.
+\\
 
-Chaque correcteur PID logiciel produit une commande signée pour son axe. Une interface de sortie convertit sa valeur absolue en rapport cyclique PWM sur 10 bits, à 20~kHz, et son signe en direction de rotation (signal DIR). Les signaux PWM pilotent les étages de puissance en pont en H des trois moteurs. La commande \texttt{CTRLApport} est réalisée par une sortie logique distincte : elle active le dépôt uniquement pour les ordres qui le demandent.
+Pour éviter toute perte d'information lors de la réception d'un nouvel ordre alors que le système exécute encore un traitement, l'échange entre l'interface de communication et le bloc \texttt{GestionOrdres} est modélisé par une file de messages (FIFO). L'interface physique (par exemple une liaison série asynchrone type UART/USB ) décode les trames reçues et stocke l'ordre structuré (\texttt{Def\_ordre}) dans la file avant de signaler l'événement à l'unité de commande.
+\\
 
-\subsection{Répartition matériel / logiciel}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/Interface_COM.pdf}
+    \caption{Diagramme fonctionnel de l'interface de communication.}
+    \label{fig:Interface_COM}
+\end{figure}
 
-Les fonctions de gestion des ordres et de génération de trajectoire sont exécutées par le logiciel du microcontrôleur. Les fonctions d'asservissement PID des trois axes utilisent les mesures de position et actualisent les commandes moteurs à chaque période de l'horloge \texttt{H}, fixée à 1~ms dans cette proposition. Elles sont exécutées séquentiellement à chaque événement \texttt{H}. Le calcul des consignes intermédiaires est déclenché toutes les 10 périodes, soit 10~ms.
+\subsubsection{Interface Commande Moteur}
+\textbf{Objectif :} Conversion des commandes numériques issues des correcteurs PID (\texttt{CmdX}, \texttt{CmdY}, \texttt{CmdMotZ}) en signaux électriques de puissance adaptés au pilotage en tension des moteurs à courant continu.
+\\
 
-Les périphériques matériels prévus sont deux compteurs en mode codeur pour X et Y, une interface SPI avec DMA pour le capteur Z, un temporisateur pour \texttt{H}, un timer PWM à trois canaux, une UART et huit GPIO (trois signaux DIR, une sortie \texttt{CTRLApport}, trois entrées d'origine et un chip select SPI). Les étages en pont en H pilotent les moteurs. Cette répartition laisse au processeur le traitement des ordres, de la trajectoire et des correcteurs PID, tandis que les périphériques prennent en charge le comptage et la génération des signaux.
+Les trois moteurs des axes X (plateau), Y (tête d'impression) et Z (barre verticale) sont identiques et pilotés en tension dans la plage \texttt{CMDMIN...CMDMAX} (typiquement $[-12\text{ V}, +12\text{ V}]$ selon l'architecture technologique), où le signe de la commande détermine le sens de rotation.
+\\
 
-La liaison utilisateur est proposée sur UART. Les ordres reçus sont placés dans une file logicielle avant leur validation et leur exécution. Le format des trames et le choix final des composants restent à préciser dans la suite de la conception.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/Interface_Moteur.pdf}
+    \caption{Diagramme fonctionnel de l'interface de commande moteur.}
+    \label{fig:Interface_Moteur}
+\end{figure}
+
+Pour mettre en œuvre cette interface, chaque axe est équipé d'un étage de puissance composé de :
+\begin{itemize}
+    \item Un modulateur de largeur d'impulsion (PWM) générant un signal logique dont le rapport cyclique est proportionnel à la valeur absolue de la commande numérique calculée par le correcteur PID.
+    \item Un driver de moteur (pont en H) alimenté en tension continue, qui applique le signal PWM aux bornes du moteur selon le bit de sens fourni par le signe de la commande.
+\end{itemize}
+
+Une référence temporelle (Horloge issue de l'unité de commande) cadence le module PWM à une fréquence suffisamment élevée devant la constante de temps électromécanique des moteurs afin d'assurer une tension moyenne continue, sans bruit audible ni oscillation sur le déplacement.
+\\
+
+\subsubsection{Interface Mesure de Position}
+\textbf{Objectif :} Acquisition et transformation des signaux physiques des capteurs de position et d'origine en données numériques structurées (\texttt{PosX}, \texttt{PosY}, \texttt{PosZ}) utilisables par les boucles d'asservissement et la séquence d'initialisation.
+\\
+
+Chaque axe fournit à la fois sa position et l'état de détection de son origine (\texttt{Détectée} / \texttt{NonDétectée}), avec des contraintes de résolution distinctes :
+\begin{itemize}
+    \item Axes X et Y : course de 40 cm ($-200$ à $+200\text{ mm}$) et 30 cm ($0$ à $300\text{ mm}$), précision de $0,01\text{ mm}$ (soit respectivement $40\,000$ et $30\,000$ pas).
+    \item Axe Z : course de 15 cm ($0$ à $150\text{ mm}$), précision de $0,02\text{ mm}$ (soit $7\,500$ pas), avec une mesure absolue.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/Interface_Codeur.pdf}
+    \caption{Diagramme fonctionnel de l'interface de mesure de position.}
+    \label{fig:Interface_Codeur}
+\end{figure}
+
+Pour les axes X et Y (et de manière similaire pour l'acquisition incrémentale de l'axe Z), le principe d'interfaçage repose sur un compteur d'impulsions synchronisé associé à une entrée logique Tout Ou Rien (capteur de fin de course / origine) :
+\begin{itemize}
+    \item À chaque impulsion issue du codeur de position (correspondant à $0,01\text{ mm}$ sur X/Y ou $0,02\text{ mm}$ sur Z), le compteur s'incrémente ou se décrémente selon le sens de déplacement détecté.
+    \item Une horloge de référence (\texttt{H\_ref}) permet d'échantillonner périodiquement la valeur du compteur et de la mettre à disposition du système sous forme de variable partagée (rafraîchie à la période d'échantillonnage $T_s$ des correcteurs PID).
+    \item L'entrée du capteur d'origine est filtrée (anti-rebond) et lue lors de la phase d'initialisation pour remettre à zéro la référence logicielle des axes X et Y.
+\end{itemize}
+
+\subsubsection{Interface Apport}
+\textbf{Objectif :} Traduction de la commande logique \texttt{CTRLApport} (\texttt{Apport} / \texttt{NonApport}) en un signal de commande Tout Ou Rien (TOR) pilotant physiquement l'organe d'extrusion de la tête d'impression.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{Images/4_ConceptionArchitecturalle/Interface_Apport.pdf}
+    \caption{Diagramme fonctionnel de l'interface de commande apport.}
+    \label{fig:Interface_Apport}
+\end{figure}
+
+Contrairement aux trois axes moteurs qui nécessitent un asservissement en position, l'extrusion est une fonction purement binaire ne disposant d'aucun retour capteur spécifié dans le cahier des charges.
+
+L'interface est donc réalisée par une sortie logique numérique (GPIO) isolée et amplifiée par un étage d'interface (transistor de commutation ou relais statique) adapté au courant de l'actionneur d'extrudeur/buse :
+\begin{itemize}
+    \item Lorsque \texttt{CTRLApport = Apport} (pendant les ordres \texttt{DepDroitMatDsCouche} et \texttt{DepCourbeMatDsCouche}), la sortie est activée à l'état haut.
+    \item Lorsque \texttt{CTRLApport = NonApport} (au démarrage, lors des déplacements libres, à l'atteinte de la cible ou au rejet d'un ordre), la sortie est maintenue à l'état bas afin de garantir la sûreté de fonctionnement et d'éviter tout dépôt de matière non désiré.
+\end{itemize}
