@@ -1,0 +1,18 @@
+{
+  "config": { "hscale": 3, "vscale": 2 },
+  "signal": [
+    { "name": "H_sys", "wave": "P..............." },
+    ["Pilotage",
+      { "name": "Mode_Mvt", "wave": "2333333332222222", "data": ["Attente", "DepDroitMat / DepCourbeMat", "Attente"] },
+      { "name": "CTRLApport", "wave": "0111111110000000", "node": ".a.......b......" }
+    ],
+    {},
+    ["Sortie TOR",
+      { "name": "GPIO_Out", "wave": "0111111110000000" },
+      { "name": "V_Buse", "wave": "2333333332222222", "data": ["0V", "Valim (24V)", "0V"] },
+      { "name": "Extrusion", "wave": "0111111110000000", "data": ["NonApport", "Apport effectif", "NonApport"] }
+    ]
+  ],
+  "edge": ["a~>b Dépôt actif"],
+  "head": { "text": "5.1.4 Interface Apport — Commande TOR", "tick": 0 }
+}

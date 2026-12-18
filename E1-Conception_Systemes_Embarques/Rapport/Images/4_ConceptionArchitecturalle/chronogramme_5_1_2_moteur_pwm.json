@@ -1,0 +1,17 @@
+{
+  "config": { "hscale": 3, "vscale": 2 },
+  "signal": [
+    { "name": "H_pwm", "wave": "P..............." },
+    ["Consigne PID",
+      { "name": "Cmd_Num", "wave": "x2..............", "data": ["+75%"] },
+      { "name": "DIR (Sens)", "wave": "01..............", "node": ".a.............." }
+    ],
+    {},
+    ["Étage Puissance",
+      { "name": "PWM_Out", "wave": "0111011101110111", "node": ".b...c.........." },
+      { "name": "V_moy_Moteur", "wave": "2333333333333333", "data": ["0V", "~+9V (alpha=75%)"] }
+    ]
+  ],
+  "edge": ["a~>b Avant (+)", "b<->c T_pwm"],
+  "head": { "text": "5.1.2 Interface Commande Moteur — PWM & Sens", "tick": 0 }
+}

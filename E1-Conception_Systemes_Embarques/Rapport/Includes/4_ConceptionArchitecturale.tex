@@ -115,7 +115,8 @@ Pour les axes X et Y (et de manière similaire pour l'acquisition incrémentale 
     \label{fig:Interface_Apport}
 \end{figure}
 
-Contrairement aux trois axes moteurs qui nécessitent un asservissement en position, l'extrusion est une fonction purement binaire ne disposant d'aucun retour capteur spécifié dans le cahier des charges.
+Contrairement aux trois axes moteurs qui nécessitent un asservissement en position, l'extrusion est une fonction purement binaire ne disposant d'aucun retour capteur spécifié dans le cahier des charges. 
+\\
 
 L'interface est donc réalisée par une sortie logique numérique (GPIO) isolée et amplifiée par un étage d'interface (transistor de commutation ou relais statique) adapté au courant de l'actionneur d'extrudeur/buse :
 \begin{itemize}
@@ -129,3 +130,6 @@ L'interface est donc réalisée par une sortie logique numérique (GPIO) isolée
     \caption{Exemple de chronogramme de l'interface de commande apport.}
     \label{fig:Interface_COM}
 \end{figure}
+
+\subsection{Partitionnement Hardware / Software}
+

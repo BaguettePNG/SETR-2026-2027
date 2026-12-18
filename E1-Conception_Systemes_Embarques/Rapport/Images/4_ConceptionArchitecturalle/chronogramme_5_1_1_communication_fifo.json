@@ -1,0 +1,18 @@
+{
+  "config": { "hscale": 3, "vscale": 2 },
+  "signal": [
+    { "name": "H_comm", "wave": "P..............." },
+    ["Réception série",
+      { "name": "RX_UART", "wave": "1010110011111011", "data": ["START", "D0", "D1", "STOP"] },
+      { "name": "Trame_OK", "wave": "0.........10....", "node": ".........a......" }
+    ],
+    {},
+    ["File FIFO / Bus",
+      { "name": "Ordre_Recu", "wave": "0.........10....", "node": ".........b......" },
+      { "name": "FIFO_Etat", "wave": "2.........3.....", "data": ["VIDE", "ORDRE_STOCKE"] },
+      { "name": "Ordre_Out", "wave": "x.........4.....", "data": ["DepLibre / 2D"] }
+    ]
+  ],
+  "edge": ["a~>b push FIFO"],
+  "head": { "text": "5.1.1 Interface Communication — Réception trame & FIFO", "tick": 0 }
+}
