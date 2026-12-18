@@ -11,7 +11,8 @@ Le système assure le pilotage des trois axes et la commande du dépôt de mati�
     \item \textbf{Gérer le dépôt} : activer l'apport uniquement pendant un déplacement avec dépôt, puis le désactiver à la fin de l'ordre.
 \end{itemize}
 
-La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le système de pilotage et les éléments de son environnement. La figure~\ref{fig:decomposition_fonctionnelle} détaille une première décomposition des fonctions de gestion des ordres, de pilotage de l'impression et de commande des axes. Les figures~\ref{fig:structure_commande} et~\ref{fig:asservissement_pid_axe} précisent ensuite la commande des axes et la boucle PID d'un axe.
+La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le système de pilotage et les éléments de son environnement. La figure~\ref{fig:decomposition_fonctionnelle} détaille une première décomposition des fonctions de gestion des ordres, de pilotage de l'impression et de commande des axes. 
+\\
 
 \begin{figure}[H]
     \centering
@@ -20,12 +21,24 @@ La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le s
     \label{fig:analyse_env_fonctionnelle}
 \end{figure}
 
+\subsection*{Affinement}
+
+Les entrées/sorties étant définies, nous pouvons désormais affiner le système à concevoir.
+\\
+
+Nous allons dans un premier temps donner une architecture reprenant le diagramme d'activité visible en figure \ref{fig:decomposition_fonctionnelle} avec deux fonctions : gestion des ordres et gestion des déplacements
+\\
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.98\textwidth]{Images/3_ConceptionFonctionnelle/Première_Décomposition_Fonctionnelle.pdf}
     \caption{Première décomposition fonctionnelle du système de pilotage}
     \label{fig:decomposition_fonctionnelle}
 \end{figure}
+
+La fonction GestionOrdres pourra être d'ecrite sous forme s'equentielle avec un algorithme.
+La fonction GestionImpressions sera décrite par 3 partie opérative et une unité de commande.
+\\
 
 \begin{figure}[H]
     \centering
@@ -34,19 +47,29 @@ La figure~\ref{fig:analyse_env_fonctionnelle} présente les échanges entre le s
     \label{fig:decomposition_fonctionnelle_2}
 \end{figure}
 
+En zoomant sur la fonction GestionImpressions, nous pouvons voir que cette fonction est composée de 3 parties : la gestion des axes ( X, Y, Z ) en parallele, afin de pouvoir gérer les 3 axes en même temps.
+
+\subsection*{Solution générale inspirée de l’automatisme : correcteur PID}
+
+Dans notre architecture, chaque axe est asservi par un correcteur PID indépendant afin de pouvoir gérer les 3 axes en même temps. Voici le principe d'un correcteur PID : il reçoit en entrée la consigne de position et la mesure correspondante ; il calcule l'erreur et produit la commande en tension du moteur. Les gains sont propres à chaque axe et restent à déterminer lors du réglage.
+\\
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{Images/3_ConceptionFonctionnelle/Asservissement_1Axe_DécompFonct.pdf}
+    \caption{Principe d’un correcteur PID}
+    \label{fig:asservissement_pid_axe}
+\end{figure}
+
+Chaque axe possède une boucle de régulation indépendante. Le correcteur PID de l'axe reçoit sa consigne de position et la mesure correspondante ; il calcule l'erreur et produit la commande en tension du moteur. Les gains sont propres à chaque axe et restent à déterminer lors du réglage.
+\\
+
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.98\textwidth]{Images/3_ConceptionFonctionnelle/StructCommande_DécompFonct.pdf}
     \caption{Décomposition fonctionnelle de la structure de commande des axes}
     \label{fig:structure_commande}
-\end{figure}
-Chaque axe possède une boucle de régulation indépendante. Le correcteur PID de l'axe reçoit sa consigne de position et la mesure correspondante ; il calcule l'erreur et produit la commande en tension du moteur. Les gains sont propres à chaque axe et restent à déterminer lors du réglage.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.82\textwidth]{Images/3_ConceptionFonctionnelle/Asservissement_1Axe_DécompFonct.pdf}
-    \caption{Décomposition fonctionnelle de l'asservissement PID d'un axe}
-    \label{fig:asservissement_pid_axe}
 \end{figure}
 
 \subsection{Écriture des algorithmes}
