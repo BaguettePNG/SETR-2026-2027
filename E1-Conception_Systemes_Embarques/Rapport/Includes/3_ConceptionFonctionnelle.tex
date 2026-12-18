@@ -72,13 +72,9 @@ Chaque axe possède une boucle de régulation indépendante. Le correcteur PID d
     \label{fig:structure_commande}
 \end{figure}
 
-\subsection{Écriture des algorithmes}
-
-Les algorithmes précisent le rôle des trois correcteurs PID sans fixer leurs gains ni leur réalisation discrète. Les entrées \texttt{PosX}, \texttt{PosY} et \texttt{PosZ} regroupent la position de chaque axe et l'état de détection de son origine ; X et Y sont référencés à l'origine, tandis que Z fournit une position absolue. Une position est considérée atteinte lorsque l'erreur est au plus égale à la résolution de l'axe : $0{,}01\,\text{mm}$ pour X et Y, et $0{,}02\,\text{mm}$ pour Z. \\
-
-La fonction $f$ fournie dans le cahier des charges est utilisée pour produire les consignes intermédiaires. La cible de l'ordre en cours doit lui être accessible afin qu'elle puisse terminer la trajectoire ; si elle n'est pas déjà une donnée interne de $f$, elle devra être ajoutée à ses paramètres.
-
 \subsection{Algorithmes de pilotage}
+
+Les algorithmes définissent le rôle des trois correcteurs PID, sans fixer leurs gains ni leur réalisation discrète. Les entrées \texttt{PosX}, \texttt{PosY} et \texttt{PosZ} regroupent les positions mesurées et l'état de détection des origines : X et Y sont référencés à l'origine, tandis que Z fournit une position absolue. Une position est considérée atteinte lorsque l'erreur est inférieure ou égale à la résolution de l'axe, soit $0{,}01\,\text{mm}$ pour X et Y et $0{,}02\,\text{mm}$ pour Z.
 
 \lstdefinelanguage{PseudoCode}{
     sensitive=false,
