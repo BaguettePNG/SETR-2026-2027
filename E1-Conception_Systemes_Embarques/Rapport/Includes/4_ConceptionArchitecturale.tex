@@ -39,10 +39,12 @@ Pour éviter toute perte d'information lors de la réception d'un nouvel ordre a
 
 \begin{figure}[H]
     \centering
-    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_1}
-    \caption{Exemple de chronogramme de l'interface de communication.}
-    \label{fig:Interface_COM}
+    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false,inkscapepath=svgpath]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_1}
+    \caption{Réception d'une trame UART et stockage de l'ordre dans la FIFO.}
+    \label{fig:chrono_communication_fifo}
 \end{figure}
+
+Le chronogramme suit la réception d'un ordre \texttt{DepLibre / 2D}. Au départ, la FIFO est \texttt{VIDE} et \texttt{Ordre\_Out} n'a pas encore de valeur définie (\texttt{x}). La trame arrive sur \texttt{RX\_UART} sous la forme \texttt{START}, données \texttt{D0}/\texttt{D1}, puis \texttt{STOP}. Une fois la trame validée, \texttt{Trame\_OK} déclenche son dépôt dans la FIFO : \texttt{FIFO\_Etat} passe à \texttt{ORDRE\_STOCKE}, et l'ordre devient disponible sur \texttt{Ordre\_Out}. L'arc « push FIFO » relie la validation à cette mise en file.
 
 \subsubsection{Interface Commande Moteur}
 \textbf{Objectif :} Conversion des commandes numériques issues des correcteurs PID (\texttt{CmdX}, \texttt{CmdY}, \texttt{CmdMotZ}) en signaux électriques de puissance adaptés au pilotage en tension des moteurs à courant continu.
@@ -66,10 +68,12 @@ Pour mettre en œuvre cette interface, chaque axe est équipé d'un étage de pu
 
 \begin{figure}[H]
     \centering
-    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_2}
-    \caption{Exemple de chronogramme de l'interface de communication.}
-    \label{fig:Interface_COM}
+    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false,inkscapepath=svgpath]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_2}
+    \caption{Commande moteur par PWM avec un rapport cyclique de 75\%.}
+    \label{fig:chrono_commande_pwm}
 \end{figure}
+
+La consigne PID prend la valeur \texttt{+75\%}. Le signal \texttt{DIR} sélectionne alors le sens avant (+), puis \texttt{PWM\_Out} commute à chaque période \texttt{T\_pwm} avec un rapport cyclique de 75\,\%. La tension moyenne du moteur passe de $0\,\text{V}$ à environ $+9\,\text{V}$, soit 75\,\% d'une alimentation de $12\,\text{V}$.
 
 Une référence temporelle (Horloge issue de l'unité de commande) cadence le module PWM à une fréquence suffisamment élevée devant la constante de temps électromécanique des moteurs afin d'assurer une tension moyenne continue, sans bruit audible ni oscillation sur le déplacement.
 \\
@@ -100,10 +104,12 @@ Pour les axes X et Y (et de manière similaire pour l'acquisition incrémentale 
 
 \begin{figure}[H]
     \centering
-    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_3}
-    \caption{Exemple de chronogramme de l'interface de mesure de position.}
-    \label{fig:Interface_COM}
+    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false,inkscapepath=svgpath]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_3}
+    \caption{Décodage des voies en quadrature et remise à zéro à l'origine.}
+    \label{fig:chrono_codeur_position}
 \end{figure}
+
+Les voies \texttt{A} et \texttt{B} du codeur sont décalées de $90^\circ$ ; dans cette séquence, \texttt{A} précède \texttt{B}. Partant de $0{,}00\,\text{mm}$, la position progresse par pas de $0{,}01\,\text{mm}$ jusqu'à $0{,}06\,\text{mm}$. Lorsque \texttt{Origine\_0} est activé, elle est remise à $0{,}00\,\text{mm}$, puis le comptage reprend.
 
 \subsubsection{Interface Apport}
 \textbf{Objectif :} Traduction de la commande logique \texttt{CTRLApport} (\texttt{Apport} / \texttt{NonApport}) en un signal de commande Tout Ou Rien (TOR) pilotant physiquement l'organe d'extrusion de la tête d'impression.
@@ -126,10 +132,170 @@ L'interface est donc réalisée par une sortie logique numérique (GPIO) isolée
 
 \begin{figure}[H]
     \centering
-    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_4}
-    \caption{Exemple de chronogramme de l'interface de commande apport.}
-    \label{fig:Interface_COM}
+    \includesvg[width=\textwidth,inkscape=false,inkscapelatex=false,inkscapepath=svgpath]{Images/4_ConceptionArchitecturalle/Chronogrammes/wavedrom_4}
+    \caption{Activation de l'apport pendant un déplacement avec dépôt.}
+    \label{fig:chrono_commande_apport}
 \end{figure}
+
+En attente, \texttt{CTRLApport} et la sortie \texttt{GPIO\_Out} sont à zéro : la buse n'est pas alimentée et aucun dépôt n'a lieu. Au début d'un déplacement \texttt{DepDroitMat} ou \texttt{DepCourbeMat}, la commande passe à un ; la sortie active alors la buse sous $24\,\text{V}$ et l'extrusion devient effective. À la fin du déplacement, les signaux retombent, la tension revient à $0\,\text{V}$ et l'apport s'arrête.
 
 \subsection{Partitionnement Hardware / Software}
 
+\textbf{Objectif :} répartir les fonctions du système entre deux catégories :
+\begin{itemize}
+  \item \textbf{Les ressources matérielles} : fonctions réalisées par des circuits dédiés (périphériques du microcontrôleur, drivers de puissance) ;
+  \item \textbf{Les ressources logicielles} : fonctions réalisées par le processeur programmable.
+\end{itemize}
+
+\textbf{Critères d'orientation du partitionnement :} budget, nature des algorithmes, performance (temps de calcul), précision des calculs, occupation des ressources, consommation électrique et, ici, \textbf{encombrement} (volume limité à 100 mm $\times$ 100 mm $\times$ 10 mm). Ce dernier critère favorise une solution à un seul microcontrôleur, avec ses périphériques intégrés, associé à des drivers de faible hauteur.
+
+Nous retenons en priorité deux critères quantifiables pour chaque fonction :
+\begin{itemize}
+  \item le \textbf{temps d'exécution} ;
+  \item la \textbf{période d'activation}, d'où l'on déduit le taux d'occupation du processeur.
+\end{itemize}
+
+\paragraph{Principe de calcul du temps d'exécution.}
+\[
+T_{exec} = \text{Facteur d'expansion} \times N_{op} \times T_{instruction}
+\]
+avec un facteur d'expansion de 5 instr./op. (8 bits), 4 (16 bits) ou 3 (32 bits). Nous choisissons un processeur \textbf{32 bits cadencé à 48~MHz}, une instruction durant deux coups d'horloge :
+\[
+T_{instruction} = 2 \times \frac{1}{48\cdot 10^{6}} \approx 41{,}7~\text{ns}
+\]
+Le nombre d'opérations est estimé dans le cas le plus défavorable.
+
+\paragraph{Hypothèses sur les périodes.}
+\begin{itemize}
+  \item \textbf{Boucle d'asservissement} : $T_s = 1$~ms. Pour une vitesse linéaire supposée de 50~mm/s, la consigne évolue de 0,05~mm par période, soit 5 fois la résolution des axes X et Y (0,01~mm). La correction est donc suffisamment fine.
+  \item \textbf{Codeurs} : à 50~mm/s, une impulsion de 0,01~mm survient toutes les 200~$\mu$s (5~kHz) par axe. Compter ces impulsions par logiciel imposerait environ 15~000 interruptions par seconde pour trois axes. Nous déléguons donc le comptage au matériel.
+  \item \textbf{Liaison série} : 115~200~bauds, soit un octet toutes les $\approx$ 87~$\mu$s.
+  \item \textbf{Ordres utilisateur} : espacés d'au moins 10~ms (hypothèse).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|p{3.6cm}|c|c|c|c|c|p{2.6cm}|}
+\hline
+\textbf{Fonction} & \textbf{Op.} & \textbf{Instr.} & \textbf{$T_{exec}$} & \textbf{Période} & \textbf{Occupation} & \textbf{Ressource} \\ \hline
+PID axe X, Y ou Z (chacun) & 30 & 90 & 3,75 $\mu$s & 1 ms & 0,375 \% & Logicielle \\ \hline
+PilotageImpression ($f$, suivi de cible) & 100 & 300 & 12,5 $\mu$s & 1 ms & 1,25 \% & Logicielle \\ \hline
+GestionApport & 5 & 15 & 0,63 $\mu$s & 1 ms & 0,06 \% & Logicielle \\ \hline
+GestionOrdres (validation, FIFO) & 20 & 60 & 2,5 $\mu$s & 10 ms (min.) & 0,025 \% & Logicielle \\ \hline
+ISR réception UART (par octet) & 10 & 30 & 1,25 $\mu$s & 87 $\mu$s & 1,44 \% & Logicielle (+ UART matériel) \\ \hline
+Décodage quadrature + compteurs (X, Y, Z) & -- & -- & -- & 5 kHz/axe & -- & Matérielle \\ \hline
+Générateur PWM + sens (X, Y, Z) & -- & -- & -- & -- & -- & Matérielle \\ \hline
+Horloge $T_s$ (timer) & -- & -- & -- & 1 ms & -- & Matérielle \\ \hline
+Interface Apport (GPIO + transistor) & -- & -- & -- & -- & -- & Matérielle \\ \hline
+\multicolumn{5}{|r|}{\textbf{Taux d'occupation total du processeur}} & \textbf{$\approx$ 3,9 \%} & \\ \hline
+\end{tabular}}
+\caption{Estimation des temps d'exécution et des taux d'occupation}
+\end{table}
+
+\paragraph{Analyse de la faisabilité temporelle.}
+\begin{itemize}
+  \item \textbf{Charge globale} : le processeur est occupé à environ 3,9~\%. La marge est importante, y compris si l'on pénalise le calcul flottant de la fonction $f$ (racine, division) d'un facteur 10.
+  \item \textbf{Fonctions matérielles} : le décodage en quadrature, la PWM, le timer et la sortie GPIO sont des opérations de bas niveau, temps réel strict, qui ne consomment aucun temps processeur. Elles garantissent qu'aucune impulsion codeur n'est perdue, ce qui est indispensable à une précision de 0,01~mm.
+  \item \textbf{Fonctions logicielles} : les PID, la génération de trajectoire et la gestion des ordres sont des algorithmes séquentiels, simples à modifier (réglage des gains, ajout d'un type d'ordre).
+  \item \textbf{Encombrement} : un seul microcontrôleur et trois ponts en H tiennent sur une carte de 100~mm $\times$ 100~mm. La hauteur de 10~mm impose des composants CMS basse hauteur et des connecteurs horizontaux.
+\end{itemize}
+
+
+
+% Uniformiser les noms en CmMotX, CmdMotY et CmdMotZ ; beaucoup de changements de noms dans les figures
+% Revoir la partie en-dessous, refaire les schémas en drawio
+
+
+
+\begin{comment}
+
+\subsubsection{Définition des ressources Hardware}
+
+Les périphériques du microcontrôleur nécessaires sont :
+\begin{itemize}
+  \item 1 UART (réception des ordres) ;
+  \item 3 compteurs en mode quadrature (PosX, PosY, PosZ) avec entrées d'origine filtrées ;
+  \item 3 sorties PWM et 3 sorties de sens (CmdX, CmdY, CmdMotZ) ;
+  \item 1 timer de période $T_s = 1$~ms ;
+  \item des GPIO : entrées d'origine, sortie CTRLApport.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, >=Stealth,
+  blk/.style={draw, rounded corners=2pt, minimum width=3.4cm, minimum height=1.1cm, align=center, fill=blue!10},
+  mcu/.style={draw, thick, minimum width=4cm, minimum height=7.4cm, align=center, fill=gray!10},
+  flow/.style={->, thick}, ev/.style={->, thick, dashed}]
+\node[mcu] (mcu) at (0,0) {\textbf{Microcontrôleur}\\32 bits, 48 MHz\\[3mm]
+  1 UART\\3 compteurs quadrature\\3 PWM + 3 sens\\1 timer ($T_s$)\\GPIO};
+% gauche
+\node[blk] (user) at (-7.4,2.6) {Interface Utilisateur\\(liaison série)};
+\node[blk] (cod)  at (-7.4,0)   {Codeurs de position\\X, Y, Z (voies A/B)};
+\node[blk] (org)  at (-7.4,-2.6){Capteurs d'origine\\X, Y, Z};
+\draw[flow] (user.east) -- node[above]{Ordre} (user.east -| mcu.west);
+\draw[flow] (cod.east)  -- node[above]{PosX, PosY, PosZ} (cod.east -| mcu.west);
+\draw[flow] (org.east)  -- node[above]{Origine} (org.east -| mcu.west);
+% droite
+\node[blk] (drv) at (7.4,2.6) {Drivers 3 $\times$ pont en H\\(+12/$-$12 V)};
+\node[blk] (app) at (7.4,0)   {Étage d'apport\\(transistor / relais, 24 V)};
+\node[blk] (clk) at (0,-5.3)  {Horloge système\\(base de temps de $T_s$)};
+\draw[flow] (drv.west -| mcu.east) -- node[above]{CmdX, CmdY, CmdMotZ} (drv.west);
+\draw[flow] (app.west -| mcu.east) -- node[above]{CTRLApport} (app.west);
+\draw[ev] (clk.north) -- node[right]{$H$} (clk.north |- mcu.south);
+\end{tikzpicture}}
+\caption{Ressources matérielles du système de pilotage}
+\end{figure}
+
+\subsubsection{Définition des ressources Software}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, >=Stealth,
+  hw/.style={draw, fill=blue!12, rounded corners=2pt, minimum width=3.2cm, minimum height=1cm, align=center},
+  sw/.style={draw, fill=orange!18, rounded corners=2pt, minimum width=3.2cm, minimum height=1cm, align=center},
+  flow/.style={->, thick}, ev/.style={->, thick, dashed}]
+% ligne haute
+\node[hw] (uart) at (0,5.6)    {UART (RX)};
+\node[sw] (ord)  at (4.6,5.6)  {GestionOrdres\\(FIFO + validation)};
+\node[hw] (tim)  at (13.8,5.6) {Timer\\$T_s = 1$ ms};
+\node[sw, minimum width=16cm] (pil) at (6.9,2.9)
+  {PilotageImpression : générateur de trajectoire $f(\mathrm{VitLineaire},X_{pr\acute{e}c},Y_{pr\acute{e}c},Z_{pr\acute{e}c},\mathrm{TypeMvt})$};
+% PID
+\node[sw] (pidx) at (0,0)    {PID axe X};
+\node[sw] (pidy) at (4.6,0)  {PID axe Y};
+\node[sw] (pidz) at (9.2,0)  {PID axe Z};
+\node[sw] (apt)  at (13.8,0) {GestionApport};
+% ligne basse
+\node[hw, minimum width=2cm] (cx) at (-1.15,-2.8) {\scriptsize Compteur\\\scriptsize quadrature X};
+\node[hw, minimum width=2cm] (px) at (1.15,-2.8)  {\scriptsize PWM + pont\\\scriptsize en H X};
+\node[hw, minimum width=2cm] (cy) at (3.45,-2.8)  {\scriptsize Compteur\\\scriptsize quadrature Y};
+\node[hw, minimum width=2cm] (py) at (5.75,-2.8)  {\scriptsize PWM + pont\\\scriptsize en H Y};
+\node[hw, minimum width=2cm] (cz) at (8.05,-2.8)  {\scriptsize Compteur\\\scriptsize quadrature Z};
+\node[hw, minimum width=2cm] (pz) at (10.35,-2.8) {\scriptsize PWM + pont\\\scriptsize en H Z};
+\node[hw] (gpio) at (13.8,-2.8) {GPIO + étage\\d'apport};
+% flux
+\draw[flow] (uart.east) -- node[above]{octets} (ord.west);
+\draw[flow] (ord.south) -- node[right]{FileOrdres} (ord.south |- pil.north);
+\draw[ev]   (tim.south) -- node[right]{$H$} (tim.south |- pil.north);
+\foreach \p/\n in {pidx/X, pidy/Y, pidz/Z}{
+  \draw[flow] (pil.south -| \p.north) -- node[right]{Consigne\n} (\p.north);}
+\draw[flow] (pil.south -| apt.north) -- node[right]{Apport ?} (apt.north);
+\draw[flow] (cx.north) -- node[left]{PosX}  (cx.north |- pidx.south);
+\draw[flow] (cy.north) -- node[left]{PosY}  (cy.north |- pidy.south);
+\draw[flow] (cz.north) -- node[left]{PosZ}  (cz.north |- pidz.south);
+\draw[flow] (pidx.south -| px.north) -- node[right]{CmdX} (px.north);
+\draw[flow] (pidy.south -| py.north) -- node[right]{CmdY} (py.north);
+\draw[flow] (pidz.south -| pz.north) -- node[right]{CmdMotZ} (pz.north);
+\draw[flow] (apt.south) -- node[right]{CTRLApport} (gpio.north);
+% légende
+\node[hw, minimum width=2.6cm, minimum height=0.7cm] at (3,-5)   {Ressource matérielle};
+\node[sw, minimum width=2.6cm, minimum height=0.7cm] at (7,-5)   {Ressource logicielle};
+\end{tikzpicture}}
+\caption{Schéma d'implantation des ressources matérielles / logicielles}
+\end{figure}
+
+\end{comment}
