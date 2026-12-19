@@ -1,9 +1,20 @@
 \section{Conclusion}
 
+\subsection{Bilan du projet}
 Ce projet a couvert l'ensemble de la démarche de conception : établissement du cahier des charges, définition des spécifications, conception fonctionnelle, puis implémentation d'un contrôleur I\textsuperscript{2}C maître. Nous avons défini les registres de configuration et de statut, puis réparti le fonctionnement entre l'interface processeur, la gestion de l'horloge et le bloc d'émission-réception.
 \\
 
 Les simulations valident le comportement des blocs et leur intégration : accès aux registres, génération de SCL, écritures et lectures, transferts de plusieurs octets, sélection des vitesses et signalement des erreurs. La synthèse du VHDL aboutit à une réalisation matérielle du contrôleur et complète cette validation fonctionnelle.
 \\
 
+Le passage à Vivado a permis d’obtenir le même résultat fonctionnel qu’avec HDL Designer : les simulations montrent que le comportement attendu du contrôleur est conservé. Cette expérience confirme que le choix de l’outil ne modifie pas l’objectif de conception. En pratique, il s’agit surtout de produire un résultat fiable et efficace ; Vivado constitue donc un moyen d’y parvenir.
+\\
+
 Le travail répond ainsi à l'objectif de disposer d'une IP I\textsuperscript{2}C configurable et réutilisable dans le SoC. Une prochaine étape consisterait à intégrer le circuit dans la plateforme cible et à le valider avec un esclave I\textsuperscript{2}C réel.
+
+\subsection{Améliorations possibles}
+
+Une première amélioration serait de poursuivre la validation sur la plateforme cible. La synthèse complète et l’implémentation sur le Zynq-7000 n’ayant pas pu être menées à bien, cette étape permettrait de mesurer les ressources utilisées et les performances obtenues, puis de vérifier le contrôleur avec un esclave I\textsuperscript{2}C réel. Des essais matériels compléteraient ainsi les simulations déjà réalisées.
+\\
+
+Enfin, les tests pourraient être enrichis avec des scénarios supplémentaires, notamment des interruptions en cours de transfert et des séquences répétées, afin d’examiner le comportement du contrôleur dans des situations plus variées.
