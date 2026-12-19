@@ -13,6 +13,5 @@
       { "name": "Ordre_Out", "wave": "x.........4.....", "data": ["DepLibre / 2D"] }
     ]
   ],
-  "edge": ["a~>b push FIFO"],
-  "head": { "text": "5.1.1 Interface Communication — Réception trame & FIFO", "tick": 0 }
+  "edge": ["a~>b push FIFO"]
 }

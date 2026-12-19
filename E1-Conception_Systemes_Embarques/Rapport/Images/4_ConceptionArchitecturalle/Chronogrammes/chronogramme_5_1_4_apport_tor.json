@@ -13,6 +13,5 @@
       { "name": "Extrusion", "wave": "0111111110000000", "data": ["NonApport", "Apport effectif", "NonApport"] }
     ]
   ],
-  "edge": ["a~>b Dépôt actif"],
-  "head": { "text": "5.1.4 Interface Apport — Commande TOR", "tick": 0 }
+  "edge": ["a~>b Dépôt actif"]
 }

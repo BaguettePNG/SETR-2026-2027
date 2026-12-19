@@ -12,6 +12,5 @@
       { "name": "V_moy_Moteur", "wave": "2333333333333333", "data": ["0V", "~+9V (alpha=75%)"] }
     ]
   ],
-  "edge": ["a~>b Avant (+)", "b<->c T_pwm"],
-  "head": { "text": "5.1.2 Interface Commande Moteur — PWM & Sens", "tick": 0 }
+  "edge": ["a~>b Avant (+)", "b<->c T_pwm"]
 }
